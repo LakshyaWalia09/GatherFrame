@@ -8,7 +8,7 @@ At big events (especially weddings), photos end up scattered across photographer
 
 ## Screenshots
 
-<!-- Add 2–3 screenshots or a short GIF here (e.g., docs/home.png, docs/guest.png, docs/host.png) -->
+
 
 ---
 
