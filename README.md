@@ -8,12 +8,6 @@ At big events (especially weddings), photos end up scattered across photographer
 
 ## Screenshots
 
-<<<<<<< HEAD
-
-=======
-<!-- Add 2-3 screenshots or a short GIF here (e.g., docs/home.png, docs/guest.png, docs/host.png) -->
->>>>>>> daed6bd (Add custom QR generation system)
-
 ---
 
 ## Built With
@@ -39,14 +33,14 @@ At big events (especially weddings), photos end up scattered across photographer
 
 Single-model face search makes too many mistakes at crowded events: blur, side profiles, siblings, and harsh stage lighting all cause false matches. GatherFrame keeps the Node API separate from a private Python ML service and requires **two independent models** to agree on every match:
 
-| Step | What's Used | Why |
-| --- | --- | --- |
-| **Album detection** | **YuNet** (`1600`/`640` + 4 overlapping 60% tiles for big photos) | Catches small background faces and faces sitting on tile edges (`min 22px`, NMS `0.79` / `0.4`). |
-| **Selfie detection** | **YuNet + dlib HOG** ensemble | Enforces **exactly 1 face** (`≥ 85px` wide) so group selfies don't ruin search accuracy. |
-| **Primary match** | **SFace** (128-d, cosine similarity `≥ 0.55`) | Fast and reliable; optionally runs on CUDA and falls back to CPU automatically. |
-| **Secondary check** | **dlib ResNet v1** (128-d, Euclidean distance `≤ 0.45²`) | Independent architecture that filters out most false positives from SFace alone. |
-| **Selfie quality** | Rec. 709 center-70% luminance check (browser + server) | Rejects dark (`mean < 65`), blown-out (`mean > 215` or `> 35%` clipped), or flat (`std < 24`) crops. |
-| **Duplicates** | `SHA-256` hash (browser + server) | Stops the same photo from being uploaded twice even if renamed. |
+| Step                 | What's Used                                                       | Why                                                                                                  |
+| -------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Album detection**  | **YuNet** (`1600`/`640` + 4 overlapping 60% tiles for big photos) | Catches small background faces and faces sitting on tile edges (`min 22px`, NMS `0.79` / `0.4`).     |
+| **Selfie detection** | **YuNet + dlib HOG** ensemble                                     | Enforces **exactly 1 face** (`≥ 85px` wide) so group selfies don't ruin search accuracy.             |
+| **Primary match**    | **SFace** (128-d, cosine similarity `≥ 0.55`)                     | Fast and reliable; optionally runs on CUDA and falls back to CPU automatically.                      |
+| **Secondary check**  | **dlib ResNet v1** (128-d, Euclidean distance `≤ 0.45²`)          | Independent architecture that filters out most false positives from SFace alone.                     |
+| **Selfie quality**   | Rec. 709 center-70% luminance check (browser + server)            | Rejects dark (`mean < 65`), blown-out (`mean > 215` or `> 35%` clipped), or flat (`std < 24`) crops. |
+| **Duplicates**       | `SHA-256` hash (browser + server)                                 | Stops the same photo from being uploaded twice even if renamed.                                      |
 
 When indexing finishes, the background worker saves the compressed JPEG and a `600px` thumbnail (encrypted in GridFS) and **deletes the original** to keep disk usage reasonable. ZIP downloads stream directly from GridFS with `yazl` (`compress: false`) and batch grant checks into 3 MongoDB queries instead of `3 × photos`.
 
@@ -82,15 +76,15 @@ When indexing finishes, the background worker saves the compressed JPEG and a `6
 
 Measured against a real uploaded **521-photo** album (`483` with faces, `38` without faces, Event PIN enabled) after adding the bounded FIFO inference semaphore, `--limit-concurrency 64`, and batched `$in` ZIP grant queries:
 
-| Scenario | Before | After |
-| --- | --- | --- |
-| **3-photo match burst (`conc=5`)** | `4 × 200`, **`1 × 503` (20% fail)** | **`5 × 200` (0% fail)** · wall `1.54 s` |
-| **3-photo match burst (`conc=10`)** | `4 × 200`, **`6 × 503` (60% fail)** | **`10 × 200` (0% fail)** · wall `3.05 s` |
-| **3-photo match burst (`conc=30`)** | *(dropped over cap)* | **`30 × 200` (0% fail)** · wall `8.88 s` |
-| **Streaming ZIP (`15` photos, `31.47 MB`)** | `227 ms` (`138.5 MB/s`) | **`172 ms` (`183.0 MB/s`)** *(peak `196.3 MB/s`)* |
-| **Thumbnails (`20` thumbs, `1.94 MB`)** | `20 × 200` (`35 ms`) | `20 × 200` (`48 ms`, `21 ms` avg) |
-| **PIN gate check (no cookie)** | *(no PIN)* | `3 × 403` (`2-3 ms`, blocked before `vision`) |
-| **`GET /api/album` (`conc=25`)** | `25 × 200` (`17 ms`) | `25 × 200` (`28 ms`, `12 ms` avg) |
+| Scenario                                    | Before                              | After                                             |
+| ------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
+| **3-photo match burst (`conc=5`)**          | `4 × 200`, **`1 × 503` (20% fail)** | **`5 × 200` (0% fail)** · wall `1.54 s`           |
+| **3-photo match burst (`conc=10`)**         | `4 × 200`, **`6 × 503` (60% fail)** | **`10 × 200` (0% fail)** · wall `3.05 s`          |
+| **3-photo match burst (`conc=30`)**         | _(dropped over cap)_                | **`30 × 200` (0% fail)** · wall `8.88 s`          |
+| **Streaming ZIP (`15` photos, `31.47 MB`)** | `227 ms` (`138.5 MB/s`)             | **`172 ms` (`183.0 MB/s`)** _(peak `196.3 MB/s`)_ |
+| **Thumbnails (`20` thumbs, `1.94 MB`)**     | `20 × 200` (`35 ms`)                | `20 × 200` (`48 ms`, `21 ms` avg)                 |
+| **PIN gate check (no cookie)**              | _(no PIN)_                          | `3 × 403` (`2-3 ms`, blocked before `vision`)     |
+| **`GET /api/album` (`conc=25`)**            | `25 × 200` (`17 ms`)                | `25 × 200` (`28 ms`, `12 ms` avg)                 |
 
 ---
 
@@ -105,17 +99,21 @@ Measured against a real uploaded **521-photo** album (`483` with faces, `38` wit
 ## Getting Started
 
 1. **Clone the repo and create your `.env`:**
+
    ```sh
    cp .env.example .env
    ```
 
 2. **Generate an encryption key** and paste it into `DATA_ENCRYPTION_KEY` in `.env`:
+
    ```sh
    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    ```
+
    > Back this key up separately. Encrypted photos and embeddings cannot be recovered if you lose it.
 
 3. **Start the stack (CPU-only):**
+
    ```sh
    docker compose up -d --build
    ```
@@ -134,6 +132,7 @@ Measured against a real uploaded **521-photo** album (`483` with faces, `38` wit
 ```sh
 WIFI_IP=192.168.x.x docker compose -f compose.yaml -f compose.wifi.yaml -f compose.cuda.yaml up -d --build
 ```
+
 CUDA only accelerates SFace embeddings (detection and dlib stay on CPU) and falls back cleanly if unavailable.
 
 ---
@@ -142,18 +141,18 @@ CUDA only accelerates SFace embeddings (detection and dlib stay on CPU) and fall
 
 See [`.env.example`](.env.example) for the full list. The ones you'll touch most:
 
-| Variable | Default | What It Controls |
-| --- | --- | --- |
-| `DATA_ENCRYPTION_KEY` | *(required)* | 64-hex-char AES-256-GCM key for photos, thumbnails & embeddings |
-| `PUBLIC_URL` | `http://localhost:8000` | Base URL encoded into QR codes; enables HSTS & `Secure` cookies on `https://` |
-| `TRUST_PROXY` | *(off)* | Set to `1` behind Caddy/Nginx/Cloudflare so rate limits use real client IPs |
-| `ALLOW_REGISTRATION` | `true` | Set to `false` to disable public host account sign-ups |
-| `JOB_CONCURRENCY` | `1` | Parallel background indexing workers (`1`-`8`) |
-| `INFER_CONCURRENCY` | `2` | Max simultaneous inference calls to `vision` |
-| `MAX_INFER_QUEUE` | `30` | Max queued match requests before fast-failing with `503` + `Retry-After` |
-| `MAX_ZIP_STREAMS` | `16` | Max simultaneous ZIP downloads |
-| `GUEST_RATE_LIMIT` | `300` | Guest browsing/download requests per minute per IP |
-| `MATCH_RATE_LIMIT` | `120` | `POST /api/album/match` requests per minute per IP |
+| Variable              | Default                 | What It Controls                                                              |
+| --------------------- | ----------------------- | ----------------------------------------------------------------------------- |
+| `DATA_ENCRYPTION_KEY` | _(required)_            | 64-hex-char AES-256-GCM key for photos, thumbnails & embeddings               |
+| `PUBLIC_URL`          | `http://localhost:8000` | Base URL encoded into QR codes; enables HSTS & `Secure` cookies on `https://` |
+| `TRUST_PROXY`         | _(off)_                 | Set to `1` behind Caddy/Nginx/Cloudflare so rate limits use real client IPs   |
+| `ALLOW_REGISTRATION`  | `true`                  | Set to `false` to disable public host account sign-ups                        |
+| `JOB_CONCURRENCY`     | `1`                     | Parallel background indexing workers (`1`-`8`)                                |
+| `INFER_CONCURRENCY`   | `2`                     | Max simultaneous inference calls to `vision`                                  |
+| `MAX_INFER_QUEUE`     | `30`                    | Max queued match requests before fast-failing with `503` + `Retry-After`      |
+| `MAX_ZIP_STREAMS`     | `16`                    | Max simultaneous ZIP downloads                                                |
+| `GUEST_RATE_LIMIT`    | `300`                   | Guest browsing/download requests per minute per IP                            |
+| `MATCH_RATE_LIMIT`    | `120`                   | `POST /api/album/match` requests per minute per IP                            |
 
 ---
 
