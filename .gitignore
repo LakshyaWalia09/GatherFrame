@@ -1,17 +1,44 @@
 .env
 .env.*
 !.env.example
+
+# Local credentials and TLS keys
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+
+# Runtime data and backups
 .venv/
 models/
 data/
+uploads/
+tmp/
 backups/
 *.archive.gz
 *.db*
+*.sqlite*
+
+# Dependencies, caches and test output
+node_modules/
 __pycache__/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage/
+playwright-report/
+test-results/
 *.pyc
 *.log
+
+# Local editor and operating system files
+.idea/
+.vscode/
+*.swp
+*~
 .DS_Store
 Thumbs.db
-frontend/node_modules/
-mern/node_modules/

@@ -37,7 +37,13 @@ router.post('/setup', authLimit, checkOrigin, async (req, res) => {
     passwordHash: await hashPassword(password),
     created: new Date(),
   };
-  const { insertedId } = await users.insertOne(doc);
+  let insertedId;
+  try {
+    ({ insertedId } = await users.insertOne(doc));
+  } catch (error) {
+    if (error.code === 11000) throw invalid(409, 'Initial setup is already complete. Sign in instead.');
+    throw error;
+  }
   // Assign any legacy unowned albums to the initial admin account.
   await events.updateMany({ owner: { $exists: false } }, { $set: { owner: insertedId } });
   await createSession(res, insertedId);
@@ -47,6 +53,9 @@ router.post('/setup', authLimit, checkOrigin, async (req, res) => {
 router.post('/register', authLimit, checkOrigin, async (req, res) => {
   if (!allowRegistration) {
     throw invalid(403, 'New host registration is disabled on this server.');
+  }
+  if (!await users.findOne({ role: 'admin' }, { projection: { _id: 1 } })) {
+    throw invalid(409, 'Complete initial admin setup before registering hosts.');
   }
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 70) : '';

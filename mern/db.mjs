@@ -19,6 +19,7 @@ export const bucket = new GridFSBucket(db);
 
 await Promise.all([
   users.createIndex({ email: 1 }, { unique: true }),
+  users.createIndex({ role: 1 }, { unique: true, partialFilterExpression: { role: 'admin' } }),
   sessions.createIndex({ tokenHash: 1 }, { unique: true }),
   sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
   pinSessions.createIndex({ tokenHash: 1 }, { unique: true }),
