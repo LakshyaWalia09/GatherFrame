@@ -1,14 +1,18 @@
 # GatherFrame
 
-**Find your wedding and event photos in seconds—without scrolling through thousands of Google Drive files.**
+**Find your wedding and event photos in seconds, without scrolling through thousands of Google Drive files.**
 
-At big events (especially weddings), photos end up scattered across photographers, WhatsApp groups, and massive folders. With GatherFrame, hosts upload the album once and share a QR code. Guests scan it, snap or pick **3+ well-lit selfies**, and download only the photos they're actually in—no guest accounts required.
+At big events (especially weddings), photos end up scattered across photographers, WhatsApp groups, and massive folders. With GatherFrame, hosts upload the album once and share a QR code. Guests scan it, snap or pick **3+ well-lit selfies**, and download only the photos they're actually in, with no guest accounts required.
 
 ---
 
 ## Screenshots
 
+<<<<<<< HEAD
 
+=======
+<!-- Add 2-3 screenshots or a short GIF here (e.g., docs/home.png, docs/guest.png, docs/host.png) -->
+>>>>>>> daed6bd (Add custom QR generation system)
 
 ---
 
@@ -24,16 +28,16 @@ At big events (especially weddings), photos end up scattered across photographer
 
 ## Features
 
-- **Frictionless guest experience:** Open an invite link or scan a QR code → crop 3+ different, well-lit selfies → consent check → browse matched photos with Prev/Next lightbox navigation, keyboard arrows, feedback reporting, and one-click ZIP downloads.
+- **Simple guest flow:** Open an invite link or scan a QR code → crop 3+ different, well-lit selfies → consent check → browse matched photos with Prev/Next lightbox navigation, keyboard arrows, feedback reporting, and one-click ZIP downloads.
 - **Host dashboard:** Email + password accounts (`admin` and `host` roles), single or ZIP uploads with live progress, background processing status, approval controls, QR/link sharing, optional Event PIN, face-group review, guest feedback, and album stats.
-- **Privacy & security baked in:** Guest selfies are processed **in memory only** and never written to disk. Photos, thumbnails, and face embeddings are **AES-256-GCM encrypted at rest**. Passwords and Event PINs use salted `scrypt` hashes, sessions use hashed `HttpOnly` cookies, and downloads use short-lived 15-minute grant tickets.
+- **Privacy & security:** Guest selfies are processed **in memory only** and never written to disk. Photos, thumbnails, and face embeddings are **AES-256-GCM encrypted at rest**. Passwords and Event PINs use salted `scrypt` hashes, sessions use hashed `HttpOnly` cookies, and downloads use short-lived 15-minute grant tickets.
 - **Built for real crowds:** Lazy-loaded galleries, shimmer skeletons, bounded FIFO inference queue, parallel indexing workers, batched ZIP authorization, and configurable rate limits for shared venue Wi-Fi.
 
 ---
 
 ## How It Works (and Why These Models)
 
-Single-model face search makes too many mistakes at crowded events—blur, side profiles, siblings, and harsh stage lighting all cause false matches. GatherFrame keeps the Node API separate from a private Python ML service and requires **two independent models** to agree on every match:
+Single-model face search makes too many mistakes at crowded events: blur, side profiles, siblings, and harsh stage lighting all cause false matches. GatherFrame keeps the Node API separate from a private Python ML service and requires **two independent models** to agree on every match:
 
 | Step | What's Used | Why |
 | --- | --- | --- |
@@ -85,7 +89,7 @@ Measured against a real uploaded **521-photo** album (`483` with faces, `38` wit
 | **3-photo match burst (`conc=30`)** | *(dropped over cap)* | **`30 × 200` (0% fail)** · wall `8.88 s` |
 | **Streaming ZIP (`15` photos, `31.47 MB`)** | `227 ms` (`138.5 MB/s`) | **`172 ms` (`183.0 MB/s`)** *(peak `196.3 MB/s`)* |
 | **Thumbnails (`20` thumbs, `1.94 MB`)** | `20 × 200` (`35 ms`) | `20 × 200` (`48 ms`, `21 ms` avg) |
-| **PIN gate check (no cookie)** | *(no PIN)* | `3 × 403` (`2–3 ms`, blocked before `vision`) |
+| **PIN gate check (no cookie)** | *(no PIN)* | `3 × 403` (`2-3 ms`, blocked before `vision`) |
 | **`GET /api/album` (`conc=25`)** | `25 × 200` (`17 ms`) | `25 × 200` (`28 ms`, `12 ms` avg) |
 
 ---
@@ -119,7 +123,7 @@ Measured against a real uploaded **521-photo** album (`483` with faces, `38` wit
 4. **Create your admin account:**
    Open `http://localhost:8000/#host` and complete the one-time setup form. (After that, setup locks permanently.)
 
-5. **Optional — lock down new host sign-ups:**
+5. **Optional: lock down new host sign-ups:**
    Add `ALLOW_REGISTRATION=false` to `.env` and restart `web`:
    ```sh
    docker compose up -d --no-build web
@@ -144,7 +148,7 @@ See [`.env.example`](.env.example) for the full list. The ones you'll touch most
 | `PUBLIC_URL` | `http://localhost:8000` | Base URL encoded into QR codes; enables HSTS & `Secure` cookies on `https://` |
 | `TRUST_PROXY` | *(off)* | Set to `1` behind Caddy/Nginx/Cloudflare so rate limits use real client IPs |
 | `ALLOW_REGISTRATION` | `true` | Set to `false` to disable public host account sign-ups |
-| `JOB_CONCURRENCY` | `1` | Parallel background indexing workers (`1`–`8`) |
+| `JOB_CONCURRENCY` | `1` | Parallel background indexing workers (`1`-`8`) |
 | `INFER_CONCURRENCY` | `2` | Max simultaneous inference calls to `vision` |
 | `MAX_INFER_QUEUE` | `30` | Max queued match requests before fast-failing with `503` + `Retry-After` |
 | `MAX_ZIP_STREAMS` | `16` | Max simultaneous ZIP downloads |

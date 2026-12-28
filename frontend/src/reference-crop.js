@@ -77,13 +77,13 @@ export function assessLighting(image, layout, selection) {
   const variance = Math.max(0, sumSq / pixels - mean * mean);
   const std = Math.sqrt(variance);
   if (mean < 65) {
-    return { ok: false, mean, std, reason: 'Too dark — choose a photo with brighter lighting on your face.' };
+    return { ok: false, mean, std, reason: 'Too dark. Choose a photo with brighter lighting on your face.' };
   }
   if (mean > 215 || clippedHigh / pixels > 0.35) {
-    return { ok: false, mean, std, reason: 'Too bright or washed out — avoid harsh glare or direct flash.' };
+    return { ok: false, mean, std, reason: 'Too bright or washed out. Avoid harsh glare or direct flash.' };
   }
   if (std < 24) {
-    return { ok: false, mean, std, reason: 'Lighting looks flat or hazy — choose a clearer, well-lit photo.' };
+    return { ok: false, mean, std, reason: 'Lighting looks flat or hazy. Choose a clearer, well-lit photo.' };
   }
   return { ok: true, mean, std, reason: 'Good lighting' };
 }

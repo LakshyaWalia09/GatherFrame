@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
 import yauzl from 'yauzl';
-import QRCode from 'qrcode';
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { unlink } from 'node:fs/promises';
@@ -11,6 +10,7 @@ import { encryptBuffer, hashPassword } from '../crypto.mjs';
 import { bucket, events, photos, pinSessions, statsCollections } from '../db.mjs';
 import { eventStats } from '../event-stats.mjs';
 import { saveFile } from '../jobs.mjs';
+import { qrFilenameSlug, renderEventQrSvg } from '../qr.mjs';
 import {
   MB,
   albumLimit,
@@ -106,7 +106,17 @@ router.get('/:event/info', requireEvent, async (req, res) => {
 
 router.get('/:event/qr', requireEvent, async (req, res) => {
   const url = new URL('/#/' + req.event.invite, process.env.PUBLIC_URL || 'http://localhost:8000');
-  res.type('png').send(await QRCode.toBuffer(url.toString()));
+  const svg = renderEventQrSvg({
+    url: url.toString(),
+    title: req.event.title,
+    hasPin: Boolean(req.event.pinHash),
+  });
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.query.download === '1') {
+    const filename = `${qrFilenameSlug(req.event.title)}-qr.svg`;
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  }
+  res.type('image/svg+xml').send(svg);
 });
 
 router.patch('/:event', requireEvent, async (req, res) => {

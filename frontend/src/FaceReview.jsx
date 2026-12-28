@@ -145,7 +145,7 @@ export default function FaceReview({ path, view, inspect }) {
       : view === 'feedback' ? <SkeletonCardGrid count={6}/> : <FaceReviewSkeleton/>)
     : view === 'feedback' ? <section className="screen-enter">
       <h2>Guest feedback</h2>
-      <p className="tip">Guests can say whether they’re in a match. Open a photo to see what they were shown.</p>
+      <p className="tip">Guests can say whether they're in a match. Open a photo to see what they were shown.</p>
       {data.feedback.length === 0 && <p className="empty-panel">No feedback yet. Replies will appear here.</p>}
       <div className="review-groups">{data.feedback.map(vote=><article className="review-card" key={vote._id}>
         <button className="photo-preview" onClick={()=>inspect(vote._id,'Guest match')}>
@@ -194,7 +194,7 @@ export default function FaceReview({ path, view, inspect }) {
           <button disabled={busy} onClick={()=>answer('skip')}>Not sure</button>
         </div>
       </article> : <p className="review-state">{choosing
-        ? (picked.length === 1 ? '1 of 2 selected — choose one more group below to compare.' : 'Select two groups below to compare.')
+        ? (picked.length === 1 ? '1 of 2 selected. Choose one more group below to compare.' : 'Select two groups below to compare.')
         : groups.length ? 'No suggested pairs right now.' : 'Once photos are processed, find their face groups here.'}</p>}
       {!!groups.length && <h3 className="group-list-title">People groups <span className="tip">{groups.length} groups</span></h3>}
       <div className="review-groups">{groups.slice(0,limit).map(item=><button className="review-card group-button" key={item.id}

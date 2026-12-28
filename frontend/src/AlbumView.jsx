@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AlbumUpload from './AlbumUpload.jsx';
-import { body, json } from './api.js';
+import { body, json, request } from './api.js';
 import FaceReview from './FaceReview.jsx';
 import { AlbumInfo } from './EventStats.jsx';
 import ProtectedImage from './ProtectedImage.jsx';
@@ -9,6 +9,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
+  DownloadIcon,
   Notice,
   SkeletonCardGrid,
   Spinner,
@@ -17,6 +18,110 @@ import {
   useLiveStatus,
   useScrollSentinel,
 } from './ui.jsx';
+
+function qrFileSlug(title) {
+  return String(title || 'event')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48) || 'event';
+}
+
+function triggerDownload(url, filename) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
+function InviteQr({ path, title, hasPin }) {
+  const [svgBlob, setSvgBlob] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
+
+  useEffect(() => {
+    let url = '';
+    const controller = new AbortController();
+    setSvgBlob(null);
+    setPreviewUrl('');
+    setFailed(false);
+    setDownloadError('');
+    request(path + '/qr', { signal: controller.signal })
+      .then(response => response.blob())
+      .then(blob => {
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        setSvgBlob(blob);
+        setPreviewUrl(url);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [path, title, hasPin]);
+
+  async function downloadPng() {
+    if (!previewUrl || downloading) return;
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = previewUrl;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1360;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const pngBlob = await new Promise((resolve, reject) => {
+        canvas.toBlob(result => result ? resolve(result) : reject(new Error('Could not render PNG.')), 'image/png');
+      });
+      const url = URL.createObjectURL(pngBlob);
+      triggerDownload(url, `${qrFileSlug(title)}-qr.png`);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setDownloadError('Could not export PNG. Try downloading the SVG instead.');
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  function downloadSvg() {
+    if (!svgBlob) return;
+    setDownloadError('');
+    const url = URL.createObjectURL(svgBlob);
+    triggerDownload(url, `${qrFileSlug(title)}-qr.svg`);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  return <div className="invite-qr-card screen-enter">
+    <div className="invite-qr-frame" data-loading={!previewUrl && !failed ? '' : undefined}>
+      {failed ? <p className="tip">Could not load the QR code right now.</p>
+        : previewUrl && <img className="screen-enter" src={previewUrl} alt={`Guest invitation QR code for ${title}`}/>}
+    </div>
+    <div className="invite-qr-meta">
+      <p className="tip">Matches your event card. Ready to print for tables, stands, or share on WhatsApp.</p>
+      <div className="action-cluster invite-qr-actions">
+        <button type="button" className="primary" disabled={!previewUrl || downloading} onClick={downloadPng}>
+          {downloading ? <Spinner size="sm" label="Preparing PNG"/> : <DownloadIcon/>}
+          Download PNG
+        </button>
+        <button type="button" className="outline" disabled={!svgBlob} onClick={downloadSvg}>
+          Download SVG
+        </button>
+      </div>
+      {downloadError && <Notice tone="error" role="alert">{downloadError}</Notice>}
+    </div>
+  </div>;
+}
 
 function PhotoStateBadge({ photo }) {
   if (photo.state === 'failed') return <span className="status-pill" data-tone="error">Failed</span>;
@@ -303,8 +408,7 @@ export default function AlbumView({ event, back, onGetStarted, initialView }) {
                 {showQr ? 'Hide QR code' : 'Show QR code'}
               </button>
             </div>
-            {showQr && <div className="invite-qr"><ProtectedImage path={path + '/qr'}
-              alt="Guest invitation QR code" eager/></div>}
+            {showQr && <InviteQr path={path} title={event.title} hasPin={hasPin}/>}
           </div>}
         </div>
         <div className="pin-setting-box">
