@@ -3,7 +3,7 @@ import AlbumView from './AlbumView.jsx';
 import { body, json } from './api.js';
 import AuthForm from './AuthForm.jsx';
 import { AlbumCard } from './EventStats.jsx';
-import { Notice, SkeletonCardGrid, Spinner, dialogLightDismissProps, useLightDismiss } from './ui.jsx';
+import { Notice, SkeletonCardGrid, Spinner, dialogLightDismissProps, useAutoRefresh, useLightDismiss } from './ui.jsx';
 
 export default function Host({ onGetStarted }) {
   const [auth, setAuth] = useState(null); // { needsSetup, allowRegistration, user }
@@ -18,10 +18,12 @@ export default function Host({ onGetStarted }) {
   const [busy, setBusy] = useState(false);
   useLightDismiss(creation, !busy);
 
-  const loadEvents = useCallback(async () => {
-    const list = await json('events');
+  const loadEvents = useCallback(async (signal) => {
+    const list = await json('events', signal ? { signal } : undefined);
     setEvents(list);
   }, []);
+
+  useAutoRefresh(loadEvents, Boolean(auth?.user && !album && events !== null));
 
   useEffect(() => {
     let active = true;

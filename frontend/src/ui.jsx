@@ -51,6 +51,59 @@ export function useLightDismiss(dialogRef, enabled = true) {
   }, [dialogRef, enabled]);
 }
 
+export function useAutoRefresh(callback, enabled, intervalMs = 5000) {
+  const callbackRef = useRef(callback);
+  callbackRef.current = callback;
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    let timer = null;
+    let inFlight = false;
+    let controller = null;
+
+    function schedule() {
+      if (!active) return;
+      clearTimeout(timer);
+      timer = setTimeout(run, intervalMs);
+    }
+
+    async function run() {
+      if (!active || inFlight || document.visibilityState !== 'visible') {
+        schedule();
+        return;
+      }
+      inFlight = true;
+      controller = new AbortController();
+      try {
+        await callbackRef.current(controller.signal);
+      } catch {
+        // Keep the last displayed stats on background refresh failures.
+      } finally {
+        inFlight = false;
+        controller = null;
+        schedule();
+      }
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        clearTimeout(timer);
+        run();
+      }
+    }
+
+    schedule();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      if (controller) controller.abort();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [enabled, intervalMs]);
+}
+
 export function useScrollSentinel(onIntersect, enabled) {
   const ref = useRef(null);
   const callbackRef = useRef(onIntersect);

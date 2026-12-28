@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { json } from './api.js';
-import { Notice, Spinner, useLiveStatus } from './ui.jsx';
+import { Notice, Spinner, useAutoRefresh, useLiveStatus } from './ui.jsx';
 
 const number = new Intl.NumberFormat();
 
@@ -93,6 +93,14 @@ export function AlbumInfo({ path }) {
       .finally(()=>{if (!controller.signal.aborted) setLoading(false);});
     return ()=>controller.abort();
   },[path,refresh]);
+
+  const refreshSilently = useCallback(async (signal)=>{
+    const next = await json(path+'/info',{signal});
+    setInfo(next);
+    setError('');
+  },[path]);
+
+  useAutoRefresh(refreshSilently, !loading);
 
   const { photos={},feedback={},downloads={},visitors=0 } = info?.stats || {};
   return <section className="album-info screen-enter">
