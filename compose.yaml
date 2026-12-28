@@ -1,0 +1,50 @@
+name: gatherframe
+services:
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  vision:
+    build:
+      context: .
+      target: runtime
+    command: ["uvicorn", "processor:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--limit-concurrency", "64"]
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: mern/Dockerfile
+    environment:
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set DATA_ENCRYPTION_KEY to a 64-hex-char random key}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB: gatherframe_app
+      VISION_URL: http://vision:8000
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      GUEST_RATE_LIMIT: ${GUEST_RATE_LIMIT:-300}
+      MATCH_RATE_LIMIT: ${MATCH_RATE_LIMIT:-120}
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-12}
+      INFER_CONCURRENCY: ${INFER_CONCURRENCY:-2}
+      MAX_INFER_QUEUE: ${MAX_INFER_QUEUE:-30}
+      MAX_ZIP_STREAMS: ${MAX_ZIP_STREAMS:-16}
+      JOB_CONCURRENCY: ${JOB_CONCURRENCY:-1}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      vision:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${GATHERFRAME_PORT:-8000}:8000"
+    restart: unless-stopped
+volumes:
+  mongo-data:

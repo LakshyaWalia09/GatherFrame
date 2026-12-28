@@ -1,0 +1,27 @@
+{$DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+        -Server
+    }
+
+    @uploads path /api/events/*/upload
+    handle @uploads {
+        request_body {
+            max_size 2GB
+        }
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    handle {
+        request_body {
+            max_size 40MB
+        }
+        reverse_proxy 127.0.0.1:8000
+    }
+}

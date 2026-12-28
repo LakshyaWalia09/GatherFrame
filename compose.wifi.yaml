@@ -1,0 +1,6 @@
+services:
+  web:
+    ports:
+      - "${WIFI_IP:?Set WIFI_IP to the host Wi-Fi IPv4 address}:${GATHERFRAME_PORT:-8000}:8000"
+    environment:
+      PUBLIC_URL: "http://${WIFI_IP}:${GATHERFRAME_PORT:-8000}"

@@ -1,0 +1,14 @@
+services:
+  vision:
+    build:
+      target: cuda-worker
+    environment:
+      FACE_ACCELERATOR: cuda
+      LD_LIBRARY_PATH: /opt/nvidia-driver
+    devices:
+      - /dev/nvidia0:/dev/nvidia0
+      - /dev/nvidiactl:/dev/nvidiactl
+      - /dev/nvidia-uvm:/dev/nvidia-uvm
+    volumes:
+      - /usr/lib/libcuda.so.1:/opt/nvidia-driver/libcuda.so.1:ro
+      - /usr/lib/libnvidia-ptxjitcompiler.so.1:/opt/nvidia-driver/libnvidia-ptxjitcompiler.so.1:ro

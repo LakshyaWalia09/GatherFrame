@@ -1,0 +1,12 @@
+{
+  "name": "gatherframe-frontend",
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

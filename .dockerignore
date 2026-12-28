@@ -1,0 +1,12 @@
+.env
+.venv/
+models/*
+!models/*.dat.bz2
+data/
+__pycache__/
+.pytest_cache/
+*.db*
+
+frontend/node_modules/
+
+mern/node_modules/

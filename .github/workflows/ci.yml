@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  frontend-and-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+      - name: Build frontend bundle
+        run: npm run build --prefix frontend
+      - name: Install backend dependencies
+        run: npm ci --prefix mern
+      - name: Run Node unit tests
+        run: node --test mern/crypto.test.mjs mern/face-review.test.mjs
+
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Python syntax
+        run: python -m compileall -q processor.py vision.py alternate.py recovery.py cuda_faces.py fetch_models.py fetch_resnet.py
