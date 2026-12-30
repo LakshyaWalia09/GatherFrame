@@ -165,6 +165,7 @@ function PhotoPreview({ photo, path }) {
 export default function AlbumView({ event, back, onGetStarted, initialView }) {
   const path = 'events/' + event._id;
   const [published, setPublished] = useState(event.published);
+  const [autoApprove, setAutoApprove] = useState(event.autoApprove !== false);
   const [hasPin, setHasPin] = useState(Boolean(event.hasPin));
   const [pinDraft, setPinDraft] = useState('');
   const [photos, setPhotos] = useState([]);
@@ -329,6 +330,7 @@ export default function AlbumView({ event, back, onGetStarted, initialView }) {
     </div>
     <div className="album-meta">
       <span className="album-state" data-state={published ? 'live' : undefined}>{published ? 'Published' : 'Draft'}</span>
+      {autoApprove && <span className="status-pill" data-tone="success">Auto-approve</span>}
       {hasPin && <span className="status-pill" data-tone="wine">PIN protected</span>}
       {count === null ? <span className="skeleton skeleton-pill" aria-busy="true" aria-hidden="true"/>
         : <span>{`${count} ${count === 1 ? 'photo' : 'photos'}`}</span>}
@@ -441,6 +443,15 @@ export default function AlbumView({ event, back, onGetStarted, initialView }) {
               {busy && noticeArea === 'photos' && <Spinner size="sm" label="Refreshing"/>}
               Refresh photos
             </button>
+            <button className="outline" aria-pressed={autoApprove} disabled={busy} onClick={() => run(async () => {
+              const result = await json(path, body({ autoApprove: !autoApprove }, 'PATCH'));
+              setAutoApprove(Boolean(result.autoApprove));
+              if (result.autoApprove) await load();
+              setNoticeTone('success');
+              setNotice(result.autoApprove
+                ? 'Auto-approve enabled. Processed photos will be approved automatically.'
+                : 'Auto-approve disabled. New photos will wait for your review.');
+            })}>{autoApprove ? 'Disable auto-approve' : 'Enable auto-approve'}</button>
             <button className="outline" data-guide="approve" disabled={busy || !count} onClick={() => run(async () => {
               const result = await json(path + '/review', { method: 'POST' });
               await load();

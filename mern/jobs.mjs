@@ -71,7 +71,7 @@ export async function infer(path, bytes) {
   }
 }
 
-async function workerLoop(photos, bucket, signal) {
+async function workerLoop(photos, bucket, signal, events) {
   while (!signal.aborted) {
     try {
       const lease = randomUUID();
@@ -93,9 +93,19 @@ async function workerLoop(photos, bucket, signal) {
           const encrypted = encryptBuffer(Buffer.from(result[key], 'base64'));
           staged.push(await saveFile(bucket, Readable.from(encrypted), photo.name));
         }
+        let sharedUpdate = {};
+        if (photo.shared === null && events) {
+          const event = await events.findOne({ _id: photo.event }, { projection: { autoApprove: 1 } });
+          if (event && event.autoApprove !== false) {
+            const blocked = photo.digest
+              ? await photos.findOne({ event: photo.event, digest: photo.digest, shared: false }, { projection: { _id: 1 } })
+              : null;
+            if (!blocked) sharedUpdate = { shared: true };
+          }
+        }
         const update = await photos.updateOne({ _id: photo._id, lease }, {
           $set: { image: staged[0], thumb: staged[1], faces: encryptJSON(result.faces),
-            state: result.faces.length ? 'ready' : 'empty' },
+            state: result.faces.length ? 'ready' : 'empty', ...sharedUpdate },
           $unset: { lease: '', leaseUntil: '', original: '', error: '' },
         });
         if (!update.matchedCount) {
@@ -119,7 +129,7 @@ async function workerLoop(photos, bucket, signal) {
   }
 }
 
-export async function runJobs(photos, bucket, signal) {
+export async function runJobs(photos, bucket, signal, events) {
   const count = Math.max(1, Math.min(8, Number(process.env.JOB_CONCURRENCY || 1)));
-  await Promise.all(Array.from({ length: count }, () => workerLoop(photos, bucket, signal)));
+  await Promise.all(Array.from({ length: count }, () => workerLoop(photos, bucket, signal, events)));
 }

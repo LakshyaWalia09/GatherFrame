@@ -1,6 +1,6 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
-import { bucket, client, db, photos } from './db.mjs';
+import { bucket, client, db, events, photos } from './db.mjs';
 import { runJobs } from './jobs.mjs';
 import { isHttps } from './middleware.mjs';
 import authRouter from './routes/auth.mjs';
@@ -55,7 +55,7 @@ app.use((error, req, res, next) => {
 
 const controller = new AbortController();
 const server = app.listen(Number(process.env.PORT || 8000), process.env.BIND_HOST || '127.0.0.1');
-const jobs = runJobs(photos, bucket, controller.signal);
+const jobs = runJobs(photos, bucket, controller.signal, events);
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {

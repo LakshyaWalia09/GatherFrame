@@ -93,6 +93,7 @@ router.post('/', async (req, res) => {
     owner: req.user._id,
     invite: randomBytes(18).toString('base64url'),
     published: false,
+    autoApprove: true,
     expires: new Date(Date.now() + 30 * 86400_000),
   };
   await events.insertOne(event);
@@ -119,12 +120,24 @@ router.get('/:event/qr', requireEvent, async (req, res) => {
   res.type('image/svg+xml').send(svg);
 });
 
+async function approvePending(eventId) {
+  const blocked = await photos.distinct('digest', { event: eventId, shared: false });
+  const review = await photos.updateMany({
+    event: eventId, state: { $in: ['ready', 'empty'] }, shared: null, digest: { $nin: blocked },
+  }, { $set: { shared: true } });
+  return review.modifiedCount;
+}
+
 router.patch('/:event', requireEvent, async (req, res) => {
   const updates = {};
   const unsets = {};
   if ('published' in (req.body || {})) {
     if (typeof req.body.published !== 'boolean') throw invalid(400, 'Choose a publication state.');
     updates.published = req.body.published;
+  }
+  if ('autoApprove' in (req.body || {})) {
+    if (typeof req.body.autoApprove !== 'boolean') throw invalid(400, 'Choose an auto-approve state.');
+    updates.autoApprove = req.body.autoApprove;
   }
   if ('pin' in (req.body || {})) {
     const raw = req.body.pin;
@@ -145,8 +158,13 @@ router.patch('/:event', requireEvent, async (req, res) => {
   if (Object.keys(updates).length) op.$set = updates;
   if (Object.keys(unsets).length) op.$unset = unsets;
   await events.updateOne({ _id: req.event._id }, op);
+  if (updates.autoApprove === true) await approvePending(req.event._id);
   const updated = await events.findOne({ _id: req.event._id });
-  res.json({ published: updated.published, hasPin: Boolean(updated.pinHash) });
+  res.json({
+    published: updated.published,
+    hasPin: Boolean(updated.pinHash),
+    autoApprove: updated.autoApprove !== false,
+  });
 });
 
 router.get('/:event/photos', requireEvent, async (req, res) => {
@@ -170,11 +188,8 @@ router.patch('/:event/photos/:photo', requireEvent, async (req, res) => {
 });
 
 router.post('/:event/review', requireEvent, async (req, res) => {
-  const blocked = await photos.distinct('digest', { event: req.event._id, shared: false });
-  const review = await photos.updateMany({
-    event: req.event._id, state: { $in: ['ready', 'empty'] }, shared: null, digest: { $nin: blocked },
-  }, { $set: { shared: true } });
-  res.json({ approved: review.modifiedCount });
+  const approved = await approvePending(req.event._id);
+  res.json({ approved });
 });
 
 router.get('/:event/photos/:photo', requireEvent, async (req, res, next) => {

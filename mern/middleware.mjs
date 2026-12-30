@@ -31,7 +31,7 @@ export function safeUser(user) {
 
 export function sanitizeEvent(event) {
   const { pinHash, ...rest } = event;
-  return { ...rest, hasPin: Boolean(pinHash) };
+  return { ...rest, hasPin: Boolean(pinHash), autoApprove: event.autoApprove !== false };
 }
 
 export function pinCookieName(invite) {
