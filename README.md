@@ -8,6 +8,16 @@ At big events (especially weddings), photos end up scattered across photographer
 
 ## Screenshots
 
+Host side
+
+<img width="1920" height="1080" alt="Untitled design 5" src="https://github.com/user-attachments/assets/cccb7b6a-4522-4f03-a408-158054809fba" />
+
+Guest side
+
+<img width="400" height="871" alt="Untitled design (1) (2)" src="https://github.com/user-attachments/assets/579c61f2-0761-4745-9c30-0d2443f74e48" />
+
+
+
 ---
 
 ## Built With
