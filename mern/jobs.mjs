@@ -3,6 +3,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { decryptBuffer, encryptBuffer, encryptJSON } from './crypto.mjs';
+import { envInt } from './env.mjs';
 
 export async function saveFile(bucket, source, filename) {
   const upload = bucket.openUploadStream(filename);
@@ -21,18 +22,23 @@ export async function readFile(bucket, id) {
   return Buffer.concat(chunks);
 }
 
-const inferLimit = Math.max(1, Number(process.env.INFER_CONCURRENCY || 2));
-const maxInferQueue = Math.max(1, Number(process.env.MAX_INFER_QUEUE || 30));
+const inferLimit = envInt('INFER_CONCURRENCY', 2, { min: 1 });
+const maxInferQueue = envInt('MAX_INFER_QUEUE', 30, { min: 1 });
 let activeInfers = 0;
 const inferQueue = [];
+
+class QueueBusyError extends Error {
+  constructor() {
+    super('Photo matching is busy right now. Please try again in a few seconds.');
+    this.status = 503;
+    this.retryAfter = 5;
+  }
+}
 
 async function withInferSlot(fn) {
   if (activeInfers >= inferLimit) {
     if (inferQueue.length >= maxInferQueue) {
-      throw Object.assign(new Error('Photo matching is busy right now. Please try again in a few seconds.'), {
-        status: 503,
-        retryAfter: 5,
-      });
+      throw new QueueBusyError();
     }
     await new Promise((resolve) => inferQueue.push(resolve));
   }
@@ -62,7 +68,7 @@ export async function infer(path, bytes) {
     try {
       return await attempt();
     } catch (error) {
-      if (tries === 0 && error.status === 503) {
+      if (tries === 0 && error.status === 503 && !(error instanceof QueueBusyError)) {
         await delay(120 + Math.floor(Math.random() * 180));
         continue;
       }
@@ -130,6 +136,6 @@ async function workerLoop(photos, bucket, signal, events) {
 }
 
 export async function runJobs(photos, bucket, signal, events) {
-  const count = Math.max(1, Math.min(8, Number(process.env.JOB_CONCURRENCY || 1)));
+  const count = envInt('JOB_CONCURRENCY', 1, { min: 1, max: 8 });
   await Promise.all(Array.from({ length: count }, () => workerLoop(photos, bucket, signal, events)));
 }

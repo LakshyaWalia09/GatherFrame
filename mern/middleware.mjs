@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { rateLimit } from 'express-rate-limit';
 import { decryptBuffer, hashToken, parseCookies, randomToken } from './crypto.mjs';
 import { bucket, events, pinSessions, sessions, users } from './db.mjs';
+import { envInt } from './env.mjs';
 import { readFile } from './jobs.mjs';
 
 export const MB = 1024 ** 2;
@@ -131,7 +132,7 @@ export async function streamPhoto(res, next, file) {
 
 export const authLimit = rateLimit({
   windowMs: 60_000,
-  limit: Math.max(8, Number(process.env.AUTH_RATE_LIMIT || 12)),
+  limit: envInt('AUTH_RATE_LIMIT', 12, { min: 8 }),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { detail: 'Too many attempts. Please wait a minute and try again.' },
@@ -139,7 +140,7 @@ export const authLimit = rateLimit({
 
 export const guestLimit = rateLimit({
   windowMs: 60_000,
-  limit: Math.max(30, Number(process.env.GUEST_RATE_LIMIT || 300)),
+  limit: envInt('GUEST_RATE_LIMIT', 300, { min: 30 }),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { detail: 'Please wait a minute before trying again.' },
@@ -147,7 +148,7 @@ export const guestLimit = rateLimit({
 
 export const matchLimit = rateLimit({
   windowMs: 60_000,
-  limit: Math.max(10, Number(process.env.MATCH_RATE_LIMIT || 120)),
+  limit: envInt('MATCH_RATE_LIMIT', 120, { min: 10 }),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { detail: 'Too many searches right now. Please wait a moment and try again.' },

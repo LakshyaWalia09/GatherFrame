@@ -20,7 +20,7 @@ jobs:
       - name: Install backend dependencies
         run: npm ci --prefix mern
       - name: Run Node unit tests
-        run: node --test mern/crypto.test.mjs mern/face-review.test.mjs
+        run: node --test mern/crypto.test.mjs mern/face-review.test.mjs mern/config.test.mjs
 
   python-syntax:
     runs-on: ubuntu-latest

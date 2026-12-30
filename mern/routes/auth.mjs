@@ -5,6 +5,7 @@ import {
   SESSION_COOKIE,
   authLimit,
   checkOrigin,
+  cookieBase,
   createSession,
   getSessionUser,
   invalid,
@@ -95,7 +96,7 @@ router.post('/logout', checkOrigin, async (req, res) => {
   const cookies = parseCookies(req.get('cookie'));
   const token = cookies[SESSION_COOKIE];
   if (token) await sessions.deleteOne({ tokenHash: hashToken(token) });
-  res.clearCookie(SESSION_COOKIE, { path: '/' });
+  res.clearCookie(SESSION_COOKIE, cookieBase);
   res.json({ ok: true });
 });
 

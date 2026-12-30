@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { decryptBuffer, decryptJSON, hashToken, randomToken, verifyPassword } from '../crypto.mjs';
 import { bucket, events, feedback, grants, photos, pinSessions, visitors } from '../db.mjs';
+import { envInt } from '../env.mjs';
 import { scores } from '../face-review.mjs';
 import { infer, readFile } from '../jobs.mjs';
 import {
@@ -25,7 +26,7 @@ import {
 } from '../middleware.mjs';
 
 const minReferences = 3;
-const maxZipStreams = Math.max(1, Number(process.env.MAX_ZIP_STREAMS || 16));
+const maxZipStreams = envInt('MAX_ZIP_STREAMS', 16, { min: 1 });
 let activeZipStreams = 0;
 
 function pairedMatch(face, reference) {
