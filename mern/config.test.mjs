@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { initEncryptionKey } from './crypto.mjs';
 import { envInt } from './env.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -135,5 +139,59 @@ test('infer() still retries upstream 503 once', async () => {
     assert.equal(requests, 2);
   } finally {
     server.close();
+  }
+});
+
+test('initEncryptionKey auto-generates, persists, and prints key when DATA_ENCRYPTION_KEY_FILE is set', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gf-key-test-'));
+  const keyFile = join(dir, 'nested', 'encryption.key');
+  const prevKey = process.env.DATA_ENCRYPTION_KEY;
+  const prevFile = process.env.DATA_ENCRYPTION_KEY_FILE;
+  const logs = [];
+  const origLog = console.log;
+  console.log = (...args) => logs.push(args.join(' '));
+  try {
+    delete process.env.DATA_ENCRYPTION_KEY;
+    process.env.DATA_ENCRYPTION_KEY_FILE = keyFile;
+
+    const first = initEncryptionKey();
+    assert.equal(first.length, 32);
+    assert.equal(existsSync(keyFile), true);
+    assert.equal(statSync(keyFile).mode & 0o777, 0o600);
+    const saved = readFileSync(keyFile, 'utf8').trim();
+    assert.match(saved, /^[a-f0-9]{64}$/);
+    assert.equal(logs.some((line) => line.includes(saved)), true);
+
+    // Second call reuses the saved key without regenerating.
+    delete process.env.DATA_ENCRYPTION_KEY;
+    logs.length = 0;
+    const second = initEncryptionKey();
+    assert.deepEqual(second, first);
+    assert.equal(readFileSync(keyFile, 'utf8').trim(), saved);
+    assert.equal(logs.some((line) => line.includes('Loaded DATA_ENCRYPTION_KEY')), true);
+
+    // Explicit valid env var takes precedence over file.
+    process.env.DATA_ENCRYPTION_KEY = VALID_KEY;
+    assert.equal(initEncryptionKey().toString('hex'), VALID_KEY);
+
+    // Explicit invalid env var still fails fast.
+    process.env.DATA_ENCRYPTION_KEY = 'not-a-valid-key';
+    assert.throws(() => initEncryptionKey(), /DATA_ENCRYPTION_KEY/);
+
+    // Corrupt key file fails fast when env var is unset.
+    delete process.env.DATA_ENCRYPTION_KEY;
+    writeFileSync(keyFile, 'corrupt\n', 'utf8');
+    assert.throws(() => initEncryptionKey(), /DATA_ENCRYPTION_KEY/);
+
+    // Missing both env var and key file fails fast.
+    delete process.env.DATA_ENCRYPTION_KEY_FILE;
+    assert.throws(() => initEncryptionKey(), /DATA_ENCRYPTION_KEY/);
+  } finally {
+    console.log = origLog;
+    if (prevKey === undefined) delete process.env.DATA_ENCRYPTION_KEY;
+    else process.env.DATA_ENCRYPTION_KEY = prevKey;
+    if (prevFile === undefined) delete process.env.DATA_ENCRYPTION_KEY_FILE;
+    else process.env.DATA_ENCRYPTION_KEY_FILE = prevFile;
+    rmSync(dir, { recursive: true, force: true });
   }
 });

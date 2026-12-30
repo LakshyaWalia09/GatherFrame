@@ -6,6 +6,8 @@ import {
   scrypt as scryptCallback,
   timingSafeEqual,
 } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { promisify } from 'node:util';
 
 const scrypt = promisify(scryptCallback);
@@ -27,6 +29,44 @@ export function getEncryptionKey() {
   cachedRaw = raw;
   cachedKey = Buffer.from(raw, 'hex');
   return cachedKey;
+}
+
+export function initEncryptionKey() {
+  if (process.env.DATA_ENCRYPTION_KEY) return getEncryptionKey();
+  const keyFile = process.env.DATA_ENCRYPTION_KEY_FILE;
+  if (!keyFile) return getEncryptionKey();
+
+  if (existsSync(keyFile)) {
+    process.env.DATA_ENCRYPTION_KEY = readFileSync(keyFile, 'utf8').trim();
+    const key = getEncryptionKey();
+    console.log(`Loaded DATA_ENCRYPTION_KEY from ${keyFile}.`);
+    return key;
+  }
+
+  const generated = randomBytes(32).toString('hex');
+  mkdirSync(dirname(keyFile), { recursive: true });
+  try {
+    writeFileSync(keyFile, generated + '\n', { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    process.env.DATA_ENCRYPTION_KEY = readFileSync(keyFile, 'utf8').trim();
+    return getEncryptionKey();
+  }
+
+  process.env.DATA_ENCRYPTION_KEY = generated;
+  console.log([
+    '',
+    '====================================================================',
+    `Generated a new DATA_ENCRYPTION_KEY (saved to ${keyFile}):`,
+    '',
+    `  ${generated}`,
+    '',
+    'Copy and save this key! Losing it makes encrypted photos unrecoverable.',
+    'To use your own, set DATA_ENCRYPTION_KEY in .env and restart.',
+    '====================================================================',
+    '',
+  ].join('\n'));
+  return getEncryptionKey();
 }
 
 export function randomToken(bytes = 32) {

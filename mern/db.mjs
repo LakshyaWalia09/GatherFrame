@@ -1,7 +1,7 @@
 import { GridFSBucket, MongoClient } from 'mongodb';
-import { getEncryptionKey, hashPassword } from './crypto.mjs';
+import { hashPassword, initEncryptionKey } from './crypto.mjs';
 
-getEncryptionKey(); // Fail fast if DATA_ENCRYPTION_KEY is missing or invalid.
+initEncryptionKey(); // Load, auto-generate (in Docker), or fail fast if invalid.
 
 export const client = await new MongoClient(process.env.MONGO_URL || 'mongodb://mongo:27017').connect();
 export const db = client.db(process.env.MONGO_DB || 'gatherframe');

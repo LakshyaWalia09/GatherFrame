@@ -21,7 +21,8 @@ services:
       context: .
       dockerfile: mern/Dockerfile
     environment:
-      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?Set DATA_ENCRYPTION_KEY to a 64-hex-char random key}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      DATA_ENCRYPTION_KEY_FILE: ${DATA_ENCRYPTION_KEY_FILE:-/data/encryption.key}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
       MONGO_URL: mongodb://mongo:27017
       MONGO_DB: gatherframe_app
@@ -43,8 +44,11 @@ services:
         condition: service_healthy
       vision:
         condition: service_started
+    volumes:
+      - app-data:/data
     ports:
       - "127.0.0.1:${GATHERFRAME_PORT:-8000}:8000"
     restart: unless-stopped
 volumes:
   mongo-data:
+  app-data:

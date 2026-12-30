@@ -5,7 +5,6 @@ COPY requirements.txt fetch_models.py ./
 RUN pip install --no-cache-dir -r requirements.txt && python fetch_models.py
 COPY requirements-resnet.txt fetch_resnet.py ./
 RUN pip install --no-cache-dir -r requirements-resnet.txt
-COPY models/*.bz2 fetch_resnet.py models/
 RUN python fetch_resnet.py
 COPY processor.py vision.py recovery.py alternate.py cuda_faces.py ./
 USER 10001:10001
