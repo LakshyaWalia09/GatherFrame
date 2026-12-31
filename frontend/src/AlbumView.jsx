@@ -295,7 +295,7 @@ export default function AlbumView({ event, back, onGetStarted, initialView }) {
     inviteInput.current.focus();
     inviteInput.current.select();
     setInviteTone('info');
-    setInviteNotice('Invitation link selected. Use your device’s Copy option.');
+    setInviteNotice("Invitation link selected. Use your device's Copy option.");
   }
 
   function savePin(evt) {
@@ -386,7 +386,7 @@ export default function AlbumView({ event, back, onGetStarted, initialView }) {
           <div>
             <h2 id="album-sharing-title">Album sharing</h2>
             <p className="tip">{published ? 'Guests can find approved photos using their invitation.'
-              : 'Publish this album when you’re ready for guests to find approved photos.'}</p>
+              : "Publish this album when you're ready for guests to find approved photos."}</p>
           </div>
           <div className="action-cluster">
             <button className={published ? 'outline' : 'primary'} data-guide={published ? undefined : 'publish'}
@@ -421,7 +421,7 @@ export default function AlbumView({ event, back, onGetStarted, initialView }) {
             </span>
           </div>
           <form className="pin-setting-form" onSubmit={savePin}>
-            <label>{hasPin ? 'Change PIN (4–12 letters or digits)' : 'Set a PIN (4–12 letters or digits)'}
+            <label>{hasPin ? 'Change PIN (4-12 letters or digits)' : 'Set a PIN (4-12 letters or digits)'}
               <input type="text" autoComplete="off" maxLength={12} placeholder="e.g. 2026"
                 value={pinDraft} onChange={evt => setPinDraft(evt.target.value)}/>
             </label>

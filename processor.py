@@ -65,7 +65,7 @@ async def run(request, operation):
     try:
         return await run_in_threadpool(operation, raw)
     except (ValueError, OSError, SyntaxError, vision.Image.DecompressionBombError) as error:
-        message = str(error) if isinstance(error, ValueError) else 'Couldn’t decode this photo.'
+        message = str(error) if isinstance(error, ValueError) else "Couldn't decode this photo."
         raise HTTPException(422, message) from error
 
 

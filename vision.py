@@ -137,7 +137,7 @@ def features(image, selfie=False, augment=False):
                     if not vectors:
                         vectors.append(vec)
                     elif vectors[0] @ vec < 0.4:
-                        raise ReferenceFaceError('We couldn’t isolate one face. Crop the photo around your face.')
+                        raise ReferenceFaceError("We couldn't isolate one face. Crop the photo around your face.")
                     if augment:
                         # Include reflected crops in the pooled representation to
                         # accommodate front cameras that mirror saved images.

@@ -44,7 +44,7 @@ function CropEditor({ entry, invite, first, last, previous, save, remove, setSav
       setPreview({image,layout,min});
     }
     openImage().catch(()=>{
-      if (!controller.signal.aborted) setIssue('Couldn’t open this photo. Remove it or try a JPEG or PNG.');
+      if (!controller.signal.aborted) setIssue("Couldn't open this photo. Remove it or try a JPEG or PNG.");
     });
     return ()=>{
       controller.abort();

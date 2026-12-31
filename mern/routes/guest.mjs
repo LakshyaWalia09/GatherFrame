@@ -144,7 +144,7 @@ router.post('/album/match', matchLimit, requireInvite, requirePin, published,
           references.push(...faces);
           usableCount++;
         } else {
-          message ||= `Photo ${index + 1} didn’t match your first usable reference.`;
+          message ||= `Photo ${index + 1} didn't match your first usable reference.`;
         }
       } catch (error) {
         if (error.status !== 422) throw error;

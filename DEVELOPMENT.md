@@ -1,6 +1,6 @@
 # Development & Deployment Guide
 
-All the deeper details kept out of the main [README.md](README.md) — architecture, models, configuration, local dev, testing, and production deployment.
+All the deeper details kept out of the main [README.md](README.md): architecture, models, configuration, local dev, testing, and production deployment.
 
 ---
 
@@ -81,7 +81,7 @@ cp .env.example .env
 | `GATHERFRAME_PORT`    | `8000`                  | Host port mapped to container port `8000`                                     |
 | `TRUST_PROXY`         | _(off)_                 | Set to `1` behind Caddy/Nginx/Cloudflare so rate limits use real client IPs   |
 | `ALLOW_REGISTRATION`  | `true`                  | Set to `false` to disable new host account sign-ups                           |
-| `JOB_CONCURRENCY`     | `1`                     | Parallel background indexing workers (`1`–`8`)                                |
+| `JOB_CONCURRENCY`     | `1`                     | Parallel background indexing workers (`1`-`8`)                                |
 | `INFER_CONCURRENCY`   | `2`                     | Max simultaneous inference calls to `vision`                                  |
 | `MAX_INFER_QUEUE`     | `30`                    | Max queued match requests before fast-failing with `503` + `Retry-After`      |
 | `MAX_ZIP_STREAMS`     | `16`                    | Max simultaneous ZIP downloads                                                |

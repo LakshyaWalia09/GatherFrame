@@ -72,7 +72,7 @@ router.post('/compare', async (req, res) => {
   const right = state.groups.find(group => group.id === second);
   if (!['same', 'different', 'skip'].includes(answer)) throw invalid(400, 'Choose an answer.');
   if (!decide(state, left, right, answer))
-    throw invalid(409, 'These groups can’t be combined. They share a photo or were marked as different.');
+    throw invalid(409, "These groups can't be combined. They share a photo or were marked as different.");
   await saveReview(state, state);
   res.json({ saved: true });
 });

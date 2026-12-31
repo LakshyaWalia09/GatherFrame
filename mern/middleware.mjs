@@ -115,7 +115,7 @@ export async function requirePin(req, res, next) {
 }
 
 export function published(req, res, next) {
-  if (!req.event.published) throw invalid(409, 'The host hasn’t published this album yet.');
+  if (!req.event.published) throw invalid(409, "The host hasn't published this album yet.");
   next();
 }
 

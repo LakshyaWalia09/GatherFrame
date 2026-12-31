@@ -289,7 +289,7 @@ export default function Guest({ invite, onGetStarted }) {
     </section>}
     {album && !isLocked && !album.published && <section className="guest-card guest-state screen-enter">
       <h2>Photos are on their way</h2>
-      <p>Your host hasn’t opened this album yet. Come back with the same invitation to check for photos.</p>
+      <p>Your host hasn't opened this album yet. Come back with the same invitation to check for photos.</p>
       <button type="button" className="outline" onClick={()=>setAttempt(value=>value+1)}>Check again</button>
       <Notice tone="error" role="alert">{loadError}</Notice>
     </section>}
@@ -302,7 +302,7 @@ export default function Guest({ invite, onGetStarted }) {
             variant="primary" busy={busy || files.length >= referenceLimit} onSelect={add}>
             <CameraIcon/>
           </FilePicker>
-          <FilePicker label="Choose photos" description={`Add ${minReferences}–20 well-lit photos`} guide="reference" accept={photoFileTypes}
+          <FilePicker label="Choose photos" description={`Add ${minReferences}-20 well-lit photos`} guide="reference" accept={photoFileTypes}
             multiple busy={busy || files.length >= referenceLimit} onSelect={add}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/>
               <circle cx="9" cy="9" r="1.25"/><path d="m4 17 5-4 3 2 4-5 5 6"/></svg>

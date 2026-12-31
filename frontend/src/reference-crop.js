@@ -38,7 +38,7 @@ export async function encodeCrop(image,layout,selection) {
     const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
     if (blob && blob.size <= 400*1024) return blob;
   }
-  throw new Error('Couldn’t save this crop. Try a smaller area or choose another photo.');
+  throw new Error("Couldn't save this crop. Try a smaller area or choose another photo.");
 }
 
 export function assessLighting(image, layout, selection) {

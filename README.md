@@ -1,6 +1,6 @@
 # GatherFrame
 
-Upload your event or wedding photos once, share a QR code, and let guests find **only the photos they're in** using 3+ selfies — no guest accounts, no scrolling through huge Drive folders.
+Upload your event or wedding photos once, share a QR code, and let guests find **only the photos they're in** using 3+ selfies, with no guest accounts and no scrolling through huge Drive folders.
 
 ---
 
@@ -26,12 +26,12 @@ cd GatherFrame
 docker compose up --build
 ```
 
-That's it — no `.env` file needed!
+That's it, no `.env` file needed!
 
 - First build downloads the face models and packages (takes a few minutes once; cached after that).
 - On first startup, GatherFrame **automatically generates an encryption key**, saves it in a Docker volume, and **prints it in the terminal** so you can copy and back it up.
   > Want it running in the background? Use `docker compose up -d --build`, then run `docker compose logs web` to see your generated key.
-  > Keep a copy of that key — encrypted photos can't be recovered if you lose it.
+  > Keep a copy of that key. Encrypted photos can't be recovered if you lose it.
 
 ---
 
@@ -64,9 +64,9 @@ That's it — no `.env` file needed!
 
 ## More Docs
 
-- **[DEVELOPMENT.md](DEVELOPMENT.md)** — How the models work, project structure, benchmarks, `.env` options, LAN Wi-Fi / CUDA / HTTPS, tests, and backups
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** — How to contribute
-- **[SECURITY.md](SECURITY.md)** — Security model & reporting bugs
+- **[DEVELOPMENT.md](DEVELOPMENT.md)**: How the models work, project structure, benchmarks, `.env` options, LAN Wi-Fi / CUDA / HTTPS, tests, and backups
+- **[CONTRIBUTING.md](CONTRIBUTING.md)**: How to contribute
+- **[SECURITY.md](SECURITY.md)**: Security model & reporting bugs
 
 ---
 
