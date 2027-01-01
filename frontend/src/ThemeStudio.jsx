@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BUTTON_SHAPES,
   DEFAULT_CUSTOM_CONFIG,
@@ -6,8 +6,11 @@ import {
   HERO_FRAMES,
   PRESET_THEMES,
   SURFACE_STYLES,
+  buildThemeShareUrl,
   configFromPreset,
   contrastRatio,
+  decodeThemeShareCode,
+  encodeThemeShareCode,
   readableInkOn,
 } from './themes.js';
 import { Notice, dialogLightDismissProps, useLightDismiss } from './ui.jsx';
@@ -47,12 +50,30 @@ export default function ThemeStudio({
   scopeLabel = '',
   saveStatus = '',
   saveError = '',
+  initialShareNotice = '',
+  initialShareName = '',
   onSelectTheme,
   onChangeCustom,
+  onClearShareNotice,
   onClose,
 }) {
   const dialog = useRef(null);
+  const shareOutputRef = useRef(null);
+  const [importInput, setImportInput] = useState('');
+  const [shareName, setShareName] = useState('');
+  const [shareNotice, setShareNotice] = useState('');
+  const [shareTone, setShareTone] = useState('info');
+  const [shareFallbackText, setShareFallbackText] = useState('');
   useLightDismiss(dialog);
+
+  useEffect(() => {
+    if (initialShareNotice) {
+      setShareTone('success');
+      setShareNotice(initialShareNotice);
+      if (initialShareName) setShareName(initialShareName);
+      onClearShareNotice?.();
+    }
+  }, [initialShareNotice, initialShareName, onClearShareNotice]);
 
   useEffect(() => {
     const node = dialog.current;
@@ -88,6 +109,56 @@ export default function ThemeStudio({
       ...DEFAULT_CUSTOM_CONFIG,
       colors: { ...DEFAULT_CUSTOM_CONFIG.colors },
     });
+    setShareFallbackText('');
+  }
+
+  async function copyText(text, okMessage) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setShareFallbackText('');
+        setShareTone('success');
+        setShareNotice(okMessage);
+        return;
+      }
+    } catch {
+      // Fallback to a selectable read-only field when clipboard permission is unavailable.
+    }
+    setShareFallbackText(text);
+    setShareTone('info');
+    setShareNotice('Copy the theme code or link below.');
+    requestAnimationFrame(() => {
+      shareOutputRef.current?.focus();
+      shareOutputRef.current?.select();
+    });
+  }
+
+  function handleCopyCode() {
+    const code = encodeThemeShareCode(customConfig, shareName);
+    copyText(code, 'Share code copied. Anyone can import it in Custom Theme.');
+  }
+
+  function handleCopyLink() {
+    const link = buildThemeShareUrl(customConfig, shareName);
+    copyText(link, 'Share link copied. Opening it loads this custom theme automatically.');
+  }
+
+  function handleImport(event) {
+    event.preventDefault();
+    try {
+      const decoded = decodeThemeShareCode(importInput);
+      onChangeCustom(decoded.custom);
+      if (decoded.name) setShareName(decoded.name);
+      setImportInput('');
+      setShareFallbackText('');
+      setShareTone('success');
+      setShareNotice(decoded.name
+        ? `Imported "${decoded.name}".`
+        : 'Custom theme imported and applied.');
+    } catch (error) {
+      setShareTone('error');
+      setShareNotice(error.message || 'Could not import this theme.');
+    }
   }
 
   const inkPaperContrast = contrastRatio(customConfig.colors.ink, customConfig.colors.paper);
@@ -261,6 +332,54 @@ export default function ThemeStudio({
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="theme-share-box">
+          <span className="theme-editor-label">Share &amp; import</span>
+          <p className="tip" style={{ margin: 0 }}>
+            Send this theme to anyone using GatherFrame with a share code or link—no config files needed.
+          </p>
+          <label className="theme-share-name">
+            Theme name (optional, included when sharing)
+            <input
+              type="text"
+              maxLength={50}
+              placeholder="e.g. Mehendi Garden 2027"
+              value={shareName}
+              onChange={event => setShareName(event.target.value)}
+            />
+          </label>
+          <div className="theme-share-actions">
+            <button type="button" className="outline" onClick={handleCopyCode}>Copy share code</button>
+            <button type="button" className="outline" onClick={handleCopyLink}>Copy share link</button>
+          </div>
+          {shareFallbackText && (
+            <label className="theme-share-field">
+              Copy this share code or link
+              <input ref={shareOutputRef} type="text" readOnly value={shareFallbackText}/>
+            </label>
+          )}
+
+          <form className="theme-import-form" onSubmit={handleImport}>
+            <label>
+              Import a shared code or link
+              <input
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Paste GFT1. code or share link"
+                value={importInput}
+                onChange={event => setImportInput(event.target.value)}
+              />
+            </label>
+            <button type="submit" className="outline" disabled={!importInput.trim()}>Import</button>
+          </form>
+
+          {shareNotice && (
+            <Notice tone={shareTone} role={shareTone === 'error' ? 'alert' : 'status'} className="theme-contrast-note">
+              {shareNotice}
+            </Notice>
+          )}
         </div>
       </section>
     )}

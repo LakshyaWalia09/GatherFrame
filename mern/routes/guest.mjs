@@ -212,7 +212,9 @@ router.post('/download.zip', guestLimit, express.urlencoded({ extended: false, l
       retryAfter: 5,
     });
   }
-  const tickets = typeof req.body?.tickets === 'string' ? [...new Set(req.body.tickets.split(/\s+/))] : [];
+  const tickets = typeof req.body?.tickets === 'string'
+    ? [...new Set(req.body.tickets.trim().split(/\s+/).filter(Boolean))]
+    : [];
   if (!tickets.length || tickets.length > albumLimit || tickets.some((ticket) => !/^[\w-]{32}$/.test(ticket)))
     throw invalid(400, 'Choose valid photos.');
   activeZipStreams++;

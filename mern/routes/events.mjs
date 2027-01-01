@@ -54,13 +54,13 @@ async function addPhoto(source, event, name) {
   }
 }
 
-async function addZip(path, event) {
+async function addZip(path, event, existingCount) {
   const archive = await yauzl.openPromise(path, { lazyEntries: true, validateEntrySizes: true });
   let added = 0;
   const skipped = [];
   let bytes = 0;
   try {
-    if (archive.entryCount > albumLimit) throw invalid(413, 'Split the ZIP into smaller albums.');
+    if (existingCount + archive.entryCount > albumLimit) throw invalid(413, 'Split the ZIP into smaller albums.');
     for await (const entry of archive.eachEntry()) {
       const name = basename(entry.fileName);
       if (!name || entry.fileName.endsWith('/') || entry.fileName.startsWith('__MACOSX/')) continue;
@@ -114,6 +114,7 @@ router.get('/:event/qr', requireEvent, async (req, res) => {
     url: url.toString(),
     title: req.event.title,
     hasPin: Boolean(req.event.pinHash),
+    theme: req.event.theme,
   });
   res.setHeader('Cache-Control', 'no-store');
   if (req.query.download === '1') {
@@ -207,8 +208,12 @@ router.get('/:event/photos/:photo', requireEvent, async (req, res, next) => {
 router.post('/:event/upload', requireEvent, upload.single('file'), async (req, res) => {
   if (!req.file) throw invalid(400, 'Choose a photo or ZIP.');
   try {
+    const existingCount = await photos.countDocuments({ event: req.event._id });
+    if (existingCount >= albumLimit) {
+      throw invalid(413, `This album has reached the ${albumLimit}-photo limit.`);
+    }
     const name = basename(req.file.originalname).slice(-200);
-    if (/\.zip$/i.test(name)) return res.status(202).json(await addZip(req.file.path, req.event._id));
+    if (/\.zip$/i.test(name)) return res.status(202).json(await addZip(req.file.path, req.event._id, existingCount));
     if (req.file.size > 32 * MB) throw invalid(413, 'Photo exceeds 32 MiB.');
     await addPhoto(createReadStream(req.file.path), req.event._id, name);
     res.status(202).json({ added: 1, skipped: [] });

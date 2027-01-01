@@ -40,9 +40,10 @@ That's it, no `.env` file needed!
 ### As a Host
 1. Open **`http://localhost:8000/#host`**.
 2. Create your admin account (first-time setup locks permanently after this).
-3. Create an event album and upload photos (single images or a `.zip`).
-4. Wait for processing to finish, review/approve photos if needed (auto-approve is on by default), and click **Publish**.
-5. Share the invite link or download the QR code (optionally add an Event PIN).
+3. Pick a theme (optional) from **Theme**—5 ready-made event presets (**Weddings & Celebrations**, **Campus Fests**, **Business & Trainings**, **Concerts & Nightlife**, **Galas & Reunions**) or a visual **Custom Theme** editor with shareable `GFT1.` codes/links.
+4. Create an event album and upload photos (single images or a `.zip`).
+5. Wait for processing to finish, review/approve photos if needed (auto-approve is on by default), and click **Publish**.
+6. Share the invite link or download the theme-matched QR code (optionally add an Event PIN).
 
 ### As a Guest
 1. Open the invite link or scan the QR code.
@@ -50,6 +51,17 @@ That's it, no `.env` file needed!
 3. Upload or take **3+ different, well-lit selfies** and crop around your face.
 4. Check the consent box and run the search.
 5. Browse your matches and download them individually or as one ZIP.
+
+---
+
+## Event Themes
+
+Match GatherFrame to the occasion without touching config files:
+
+- **5 ready-made presets:** Weddings & Celebrations *(default)*, Campus Fests *(neo-brutalist)*, Business & Trainings *(professional)*, Concerts & Nightlife *(cyberpunk)*, and Galas & Reunions *(evening)*
+- **Visual Custom Theme editor:** Tweak colors (with live contrast warnings), light/dark mood, button/corner edges, borders & shadows, typography, and hero photo frame
+- **Auto-applied everywhere:** Saved per album on the server so guests on any device see the chosen theme, and generated QR cards match the theme automatically (with high-contrast scannable panels for dark themes)
+- **Portable sharing:** Copy or import a compact `GFT1.` share code or `#host?theme=GFT1.…` link across separate GatherFrame deployments
 
 ---
 

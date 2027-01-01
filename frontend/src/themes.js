@@ -534,3 +534,105 @@ export function getActiveThemeMeta(themeId, customConfig) {
   }
   return getPreset(themeId);
 }
+
+const SHARE_CODE_PREFIX = 'GFT1.';
+const SHARE_COLOR_KEYS = ['paper', 'surface', 'ink', 'accent', 'tint', 'secondary'];
+
+function toBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function fromBase64Url(encoded) {
+  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) throw new Error('Invalid share code characters.');
+  const padded = encoded.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((encoded.length + 3) % 4);
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+export function encodeThemeShareCode(customConfig, name = '') {
+  const safe = sanitizeCustomConfig(customConfig);
+  const cleanName = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ').slice(0, 50) : '';
+  const payload = {
+    v: 1,
+    ...(cleanName ? { n: cleanName } : {}),
+    m: safe.mood,
+    sh: safe.shape,
+    su: safe.surfaceStyle,
+    f: safe.fontStyle,
+    h: safe.heroFrame,
+    c: SHARE_COLOR_KEYS.map(key => safe.colors[key].slice(1)),
+  };
+  return SHARE_CODE_PREFIX + toBase64Url(JSON.stringify(payload));
+}
+
+export function buildThemeShareUrl(customConfig, name = '', origin = location.origin) {
+  return `${origin}/#host?theme=${encodeURIComponent(encodeThemeShareCode(customConfig, name))}`;
+}
+
+export function extractShareCodeFromInput(rawInput) {
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith(SHARE_CODE_PREFIX)) return trimmed;
+  const match = trimmed.match(/[?#&]theme=([^&#\s]+)/);
+  if (match) {
+    try {
+      return decodeURIComponent(match[1]);
+    } catch {
+      return match[1];
+    }
+  }
+  return trimmed;
+}
+
+export function decodeThemeShareCode(rawInput) {
+  const code = extractShareCodeFromInput(rawInput);
+  if (!code || !code.startsWith(SHARE_CODE_PREFIX) || code.length > 512) {
+    throw new Error('Paste a valid GatherFrame theme code (starts with GFT1.) or share link.');
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(fromBase64Url(code.slice(SHARE_CODE_PREFIX.length)));
+  } catch {
+    throw new Error('This theme code is damaged or incomplete.');
+  }
+  if (!parsed || typeof parsed !== 'object' || parsed.v !== 1) {
+    throw new Error('This theme code version is not supported.');
+  }
+  if (!['light', 'dark'].includes(parsed.m)) throw new Error('Theme code has an invalid color mood.');
+  if (!BUTTON_SHAPES.some(item => item.id === parsed.sh)) throw new Error('Theme code has an invalid edge style.');
+  if (!SURFACE_STYLES.some(item => item.id === parsed.su)) throw new Error('Theme code has an invalid border style.');
+  if (!FONT_STYLES.some(item => item.id === parsed.f)) throw new Error('Theme code has an invalid typography style.');
+  if (!HERO_FRAMES.some(item => item.id === parsed.h)) throw new Error('Theme code has an invalid photo frame.');
+  if (!Array.isArray(parsed.c) || parsed.c.length !== SHARE_COLOR_KEYS.length) {
+    throw new Error('Theme code is missing required colors.');
+  }
+
+  const colors = {};
+  for (let i = 0; i < SHARE_COLOR_KEYS.length; i++) {
+    const rawHex = parsed.c[i];
+    if (typeof rawHex !== 'string' || !/^[0-9a-fA-F]{6}$/.test(rawHex)) {
+      throw new Error(`Theme code has an invalid color for ${SHARE_COLOR_KEYS[i]}.`);
+    }
+    colors[SHARE_COLOR_KEYS[i]] = '#' + rawHex.toLowerCase();
+  }
+
+  const name = typeof parsed.n === 'string'
+    ? parsed.n.trim().replace(/\s+/g, ' ').slice(0, 50)
+    : '';
+
+  return {
+    name,
+    custom: {
+      mood: parsed.m,
+      shape: parsed.sh,
+      surfaceStyle: parsed.su,
+      fontStyle: parsed.f,
+      heroFrame: parsed.h,
+      colors,
+    },
+  };
+}

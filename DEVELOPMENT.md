@@ -33,16 +33,18 @@ When indexing finishes, the background worker saves the compressed JPEG and a `6
 
 ```text
 ├── frontend/src/           # React 19 UI (esbuild → web/react-app.js)
-│   ├── main.jsx            # App shell, routing, invitation modal
+│   ├── main.jsx            # App shell, routing, invitation modal & theme state
+│   ├── themes.js           # 5 presets, custom tokens, contrast check & GFT1. share codes
+│   ├── ThemeStudio.jsx     # Preset picker, visual custom editor & share/import UI
 │   ├── Guest.jsx           # Invite gate, PIN unlock, 3+ selfie flow
 │   ├── GuestGallery.jsx    # Lazy-loaded results grid & lightbox nav
 │   ├── ReferenceCrop.jsx   # Interactive cropper + live lighting check
 │   ├── Host.jsx            # Session container & album dashboard
 │   ├── AuthForm.jsx        # Admin setup, sign in & host registration
-│   ├── AlbumView.jsx       # Uploads, sharing/PIN, auto-approve, photo grid
+│   ├── AlbumView.jsx       # Uploads, sharing/PIN, theme pill, auto-approve, photo grid
 │   ├── FaceReview.jsx      # Face-group review & guest feedback
 │   └── ui.jsx              # Skeletons, spinners, dialog & scroll hooks
-├── web/                    # Built static files served by Express
+├── web/                    # Built static files served by Express (incl. theme-init.js)
 ├── mern/                   # Express 5 API + background worker
 │   ├── server.mjs          # Entrypoint & middleware wiring
 │   ├── db.mjs              # MongoDB connection, GridFS, indexes, key init
@@ -50,9 +52,10 @@ When indexing finishes, the background worker saves the compressed JPEG and a `6
 │   ├── middleware.mjs      # Auth, PIN, CSRF, ownership & rate limits
 │   ├── jobs.mjs            # Leased worker loop & FIFO inference queue
 │   ├── crypto.mjs          # scrypt hashing & AES-256-GCM encryption
-│   ├── qr.mjs              # Custom event QR SVG generator
+│   ├── theme.mjs           # Server theme validation & QR contrast/palette resolver
+│   ├── qr.mjs              # Theme-matched custom event QR SVG generator
 │   ├── routes/             # auth, events, face-review, guest
-│   ├── *.test.mjs          # Node unit tests (crypto, face-review, config)
+│   ├── *.test.mjs          # Node unit tests (crypto, face-review, config, theme, qr, share)
 │   └── migrate-encrypt.mjs # One-shot legacy encryption migration
 ├── processor.py            # Private FastAPI vision service
 ├── vision.py / alternate.py / recovery.py  # YuNet + HOG + SFace + dlib ResNet
@@ -114,8 +117,8 @@ Use the included [Caddyfile](Caddyfile) with `DOMAIN=photos.example.com`, and se
 
 - **Health:** `GET /api/health`
 - **Auth:** `GET /api/auth/me`, `POST /api/auth/setup`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`
-- **Host (session + owner check):** `GET/POST /api/events`, `GET/PATCH /api/events/:event`, `/info`, `/qr`, `/photos`, `/upload`, `/review`, `/face-review/*`
-- **Guest (invite + optional PIN):** `GET /api/album`, `POST /api/album/unlock`, `POST /api/album/crop-preview`, `POST /api/album/match`, `GET /api/album/no-faces`, `POST /api/album/feedback`
+- **Host (session + owner check):** `GET/POST /api/events`, `GET/PATCH /api/events/:event` (incl. `published`, `autoApprove`, `pin`, `theme`), `/info`, `/qr` (theme-matched SVG), `/photos`, `/upload`, `/review`, `/face-review/*`
+- **Guest (invite + optional PIN):** `GET /api/album` (returns event `theme`), `POST /api/album/unlock`, `POST /api/album/crop-preview`, `POST /api/album/match`, `GET /api/album/no-faces`, `POST /api/album/feedback`
 - **Downloads (15-min grant tickets):** `GET /api/download/:ticket`, `POST /api/download.zip`
 
 ---
@@ -143,14 +146,14 @@ Measured against a real uploaded **521-photo** album (`483` with faces, `38` wit
 npm ci --prefix frontend
 npm run build --prefix frontend
 
-# Run Node unit tests (crypto, face review, config)
-node --test mern/crypto.test.mjs mern/face-review.test.mjs mern/config.test.mjs
+# Run Node unit tests (crypto, face review, config, themes, QR, share codes)
+node --test mern/crypto.test.mjs mern/face-review.test.mjs mern/config.test.mjs mern/theme.test.mjs mern/qr.test.mjs mern/shared-themes.test.mjs
 
 # Quick Python syntax check
 python -m compileall -q processor.py vision.py alternate.py recovery.py cuda_faces.py fetch_models.py fetch_resnet.py
 ```
 
-Note: `mern/Dockerfile` copies `web/react-app.js` directly, so rebuild and commit it whenever you edit `frontend/src/`.
+Note: `mern/Dockerfile` copies `web/react-app.js` and `web/theme-init.js` directly, so rebuild and commit `web/react-app.js` whenever you edit `frontend/src/`.
 
 ---
 

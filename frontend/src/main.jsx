@@ -7,6 +7,7 @@ import ThemeStudio from "./ThemeStudio.jsx";
 import { body, json } from "./api.js";
 import {
   applyThemeToDocument,
+  decodeThemeShareCode,
   getActiveThemeMeta,
   hydrateEventTheme,
   loadThemeState,
@@ -64,11 +65,13 @@ function EventInvitation({ openCredits }) {
 
 function App() {
   const [route, setRoute] = useState(location.hash);
-  const isHost = route === "#host";
+  const isHost = route === "#host" || route.startsWith("#host?");
   const [support,setSupport] = useState(null);
   const [defaultTheme, setDefaultTheme] = useState(() => loadThemeState());
   const [hostAlbum, setHostAlbum] = useState(null); // { id, title, themeId, custom, onSaved }
   const [guestTheme, setGuestTheme] = useState(null); // { themeId, custom }
+  const [shareImportNotice, setShareImportNotice] = useState("");
+  const [shareImportName, setShareImportName] = useState("");
   const [saveStatus, setSaveStatus] = useState("");
   const [saveError, setSaveError] = useState("");
   const [themeOpen, setThemeOpen] = useState(false);
@@ -94,11 +97,37 @@ function App() {
 
   useEffect(() => {
     function navigate() {
-      setRoute(location.hash);
-      setThemeOpen(false);
+      const next = location.hash;
+      setRoute(next);
+      if (!next.startsWith("#host?theme=")) setThemeOpen(false);
     }
     addEventListener("hashchange", navigate);
     return () => removeEventListener("hashchange", navigate);
+  }, []);
+
+  // Auto-import portable theme share link (#host?theme=GFT1....)
+  useEffect(() => {
+    if (!route.startsWith("#host?theme=")) return;
+    try {
+      const decoded = decodeThemeShareCode(route);
+      setDefaultTheme({ themeId: "custom", custom: decoded.custom });
+      setShareImportName(decoded.name || "");
+      setShareImportNotice(decoded.name
+        ? `Loaded shared theme "${decoded.name}" from link.`
+        : "Loaded shared custom theme from link.");
+      setThemeOpen(true);
+    } catch (error) {
+      setShareImportName("");
+      setShareImportNotice(error.message || "Could not import shared theme link.");
+      setThemeOpen(true);
+    }
+    history.replaceState(null, "", "#host");
+    setRoute("#host");
+  }, [route]);
+
+  const clearShareImportNotice = useCallback(() => {
+    setShareImportNotice("");
+    setShareImportName("");
   }, []);
 
   useEffect(() => {
@@ -276,8 +305,11 @@ function App() {
       scopeLabel={isHost && hostAlbum ? hostAlbum.title : ""}
       saveStatus={isHost && hostAlbum ? saveStatus : ""}
       saveError={isHost && hostAlbum ? saveError : ""}
+      initialShareNotice={shareImportNotice}
+      initialShareName={shareImportName}
       onSelectTheme={selectTheme}
       onChangeCustom={updateCustomTheme}
+      onClearShareNotice={clearShareImportNotice}
       onClose={() => setThemeOpen(false)}
     />
 

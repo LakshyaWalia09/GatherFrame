@@ -67,7 +67,7 @@ router.post('/scan', async (req, res) => {
 router.post('/compare', async (req, res) => {
   const state = await reviewState(req.event._id);
   versionMatches(req, state);
-  const { first, second, answer } = req.body;
+  const { first, second, answer } = req.body || {};
   const left = state.groups.find(group => group.id === first);
   const right = state.groups.find(group => group.id === second);
   if (!['same', 'different', 'skip'].includes(answer)) throw invalid(400, 'Choose an answer.');
@@ -82,7 +82,7 @@ router.patch('/groups/:group', async (req, res) => {
   versionMatches(req, state);
   const group = state.groups.find(item => item.id === req.params.group);
   if (!group) throw invalid(404, 'This face group is unavailable.');
-  if (typeof req.body.name !== 'string' || req.body.name.length > 70)
+  if (typeof req.body?.name !== 'string' || req.body.name.length > 70)
     throw invalid(400, 'Use a name up to 70 characters.');
   group.name = req.body.name.trim();
   await saveReview(state, state);

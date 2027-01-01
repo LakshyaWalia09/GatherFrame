@@ -36,7 +36,7 @@ function triggerDownload(url, filename) {
   link.remove();
 }
 
-function InviteQr({ path, title, hasPin }) {
+function InviteQr({ path, title, hasPin, themeKey }) {
   const [svgBlob, setSvgBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [failed, setFailed] = useState(false);
@@ -65,7 +65,7 @@ function InviteQr({ path, title, hasPin }) {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [path, title, hasPin]);
+  }, [path, title, hasPin, themeKey]);
 
   async function downloadPng() {
     if (!previewUrl || downloading) return;
@@ -421,7 +421,7 @@ export default function AlbumView({ event, back, onGetStarted, initialView, onOp
                 {showQr ? 'Hide QR code' : 'Show QR code'}
               </button>
             </div>
-            {showQr && <InviteQr path={path} title={event.title} hasPin={hasPin}/>}
+            {showQr && <InviteQr path={path} title={event.title} hasPin={hasPin} themeKey={JSON.stringify(event.theme || { themeId: 'weddings' })}/>}
           </div>}
         </div>
         <div className="pin-setting-box">

@@ -57,9 +57,16 @@ const controller = new AbortController();
 const server = app.listen(Number(process.env.PORT || 8000), process.env.BIND_HOST || '127.0.0.1');
 const jobs = runJobs(photos, bucket, controller.signal, events);
 
+let shuttingDown = false;
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     controller.abort();
-    server.close(async () => { await jobs; await client.close(); });
+    server.close(async () => {
+      await jobs;
+      await client.close();
+    });
+    server.closeAllConnections?.();
   });
 }

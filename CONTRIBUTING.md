@@ -12,7 +12,7 @@ Contributions are welcome! Please keep changes focused, well-tested, and aligned
    ```
 3. Run backend tests:
    ```sh
-   node --test mern/crypto.test.mjs mern/face-review.test.mjs mern/config.test.mjs
+   node --test mern/crypto.test.mjs mern/face-review.test.mjs mern/config.test.mjs mern/theme.test.mjs mern/qr.test.mjs mern/shared-themes.test.mjs
    ```
 4. Start the stack:
    ```sh

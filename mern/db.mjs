@@ -4,7 +4,7 @@ import { hashPassword, initEncryptionKey } from './crypto.mjs';
 initEncryptionKey(); // Load, auto-generate (in Docker), or fail fast if invalid.
 
 export const client = await new MongoClient(process.env.MONGO_URL || 'mongodb://mongo:27017').connect();
-export const db = client.db(process.env.MONGO_DB || 'gatherframe');
+export const db = client.db(process.env.MONGO_DB || 'gatherframe_app');
 export const users = db.collection('users');
 export const sessions = db.collection('sessions');
 export const pinSessions = db.collection('pin_sessions');

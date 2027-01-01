@@ -23,7 +23,9 @@ export const cookieBase = {
 export const invalid = (status, message, extra = {}) => Object.assign(new Error(message), { status, extra });
 
 export function id(value) {
-  if (!ObjectId.isValid(value) || typeof value !== 'string') throw invalid(404, 'Item unavailable.');
+  if (typeof value !== 'string' || !/^[0-9a-fA-F]{24}$/.test(value)) {
+    throw invalid(404, 'Item unavailable.');
+  }
   return new ObjectId(value);
 }
 
