@@ -1,6 +1,6 @@
-export const DEFAULT_THEME_ID = 'weddings';
+const DEFAULT_THEME_ID = 'weddings';
 
-export const PRESET_THEME_IDS = new Set([
+const PRESET_THEME_IDS = new Set([
   'weddings',
   'campus',
   'business',
@@ -8,16 +8,16 @@ export const PRESET_THEME_IDS = new Set([
   'gala',
 ]);
 
-export const VALID_THEME_IDS = new Set([...PRESET_THEME_IDS, 'custom']);
-export const VALID_MOODS = new Set(['light', 'dark']);
-export const VALID_SHAPES = new Set(['pill', 'soft', 'sharp', 'angular']);
-export const VALID_SURFACE_STYLES = new Set(['soft', 'flat', 'bold', 'glow']);
-export const VALID_FONT_STYLES = new Set(['editorial', 'modern', 'bold', 'cyber']);
-export const VALID_HERO_FRAMES = new Set(['arch', 'rounded', 'square', 'frame']);
+const VALID_THEME_IDS = new Set([...PRESET_THEME_IDS, 'custom']);
+const VALID_MOODS = new Set(['light', 'dark']);
+const VALID_SHAPES = new Set(['pill', 'soft', 'sharp', 'angular']);
+const VALID_SURFACE_STYLES = new Set(['soft', 'flat', 'bold', 'glow']);
+const VALID_FONT_STYLES = new Set(['editorial', 'modern', 'bold', 'cyber']);
+const VALID_HERO_FRAMES = new Set(['arch', 'rounded', 'square', 'frame']);
 
-export const COLOR_KEYS = ['paper', 'surface', 'ink', 'accent', 'tint', 'secondary'];
+const COLOR_KEYS = ['paper', 'surface', 'ink', 'accent', 'tint', 'secondary'];
 
-export const PRESET_THEMES = Object.freeze({
+const PRESET_THEMES = Object.freeze({
   weddings: Object.freeze({
     mood: 'light',
     shape: 'pill',
@@ -142,7 +142,7 @@ function rgbToHex(r, g, b) {
   return '#' + [r, g, b].map(c => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0')).join('');
 }
 
-export function mixHex(a, b, ratio) {
+function mixHex(a, b, ratio) {
   const [ar, ag, ab] = hexToRgb(a);
   const [br, bg, bb] = hexToRgb(b);
   const t = Math.max(0, Math.min(1, ratio));

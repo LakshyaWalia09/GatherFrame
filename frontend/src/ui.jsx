@@ -196,12 +196,6 @@ export function DownloadIcon() {
   </svg>;
 }
 
-export function SparkleIcon() {
-  return <svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/>
-  </svg>;
-}
-
 export function dialogLightDismissProps(enabled = true) {
   return enabled ? { closedby: 'any' } : {};
 }

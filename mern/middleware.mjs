@@ -10,7 +10,7 @@ import { normalizeEventTheme } from './theme.mjs';
 export const MB = 1024 ** 2;
 export const albumLimit = 5000;
 export const SESSION_COOKIE = 'gf_session';
-export const SESSION_TTL_MS = 7 * 86400_000;
+const SESSION_TTL_MS = 7 * 86400_000;
 export const PIN_TTL_MS = 24 * 3600_000;
 export const isHttps = (process.env.PUBLIC_URL || '').startsWith('https://');
 export const cookieBase = {

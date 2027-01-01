@@ -1,6 +1,6 @@
-export const THEME_STORAGE_KEY = 'gatherframe:theme';
-export const THEME_CACHE_KEY = 'gatherframe:theme-paint';
-export const DEFAULT_THEME_ID = 'weddings';
+const THEME_STORAGE_KEY = 'gatherframe:theme';
+const THEME_CACHE_KEY = 'gatherframe:theme-paint';
+const DEFAULT_THEME_ID = 'weddings';
 
 export const BUTTON_SHAPES = [
   { id: 'pill', label: 'Pill', radiusBtn: '999px', radiusCard: '22px', radiusSm: '12px', radiusInput: '11px', radiusPill: '999px' },
@@ -188,7 +188,7 @@ function clampByte(value) {
   return Math.max(0, Math.min(255, Math.round(value)));
 }
 
-export function normalizeHex(input, fallback = '#000000') {
+function normalizeHex(input, fallback = '#000000') {
   if (typeof input !== 'string') return fallback;
   const trimmed = input.trim();
   if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
@@ -212,7 +212,7 @@ function rgbToHex(r, g, b) {
   return '#' + [r, g, b].map(c => clampByte(c).toString(16).padStart(2, '0')).join('');
 }
 
-export function mixHex(a, b, ratio) {
+function mixHex(a, b, ratio) {
   const [ar, ag, ab] = hexToRgb(a);
   const [br, bg, bb] = hexToRgb(b);
   const t = Math.max(0, Math.min(1, ratio));
@@ -223,7 +223,7 @@ export function mixHex(a, b, ratio) {
   );
 }
 
-export function relativeLuminance(hex) {
+function relativeLuminance(hex) {
   const [r, g, b] = hexToRgb(hex).map(channel => {
     const s = channel / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
@@ -245,11 +245,11 @@ export function readableInkOn(bgHex) {
   return contrastRatio(bgHex, dark) >= contrastRatio(bgHex, light) ? dark : light;
 }
 
-export function getPreset(id) {
+function getPreset(id) {
   return PRESET_THEMES.find(theme => theme.id === id) || PRESET_THEMES[0];
 }
 
-export function sanitizeCustomConfig(raw) {
+function sanitizeCustomConfig(raw) {
   const base = DEFAULT_CUSTOM_CONFIG;
   if (!raw || typeof raw !== 'object') return structuredClone ? structuredClone(base) : JSON.parse(JSON.stringify(base));
   const rawColors = raw.colors && typeof raw.colors === 'object' ? raw.colors : {};
@@ -286,7 +286,7 @@ export function configFromPreset(preset) {
   };
 }
 
-export function buildThemeVars(config) {
+function buildThemeVars(config) {
   const safe = sanitizeCustomConfig(config);
   const { mood, shape, surfaceStyle, fontStyle, heroFrame, colors } = safe;
   const isDark = mood === 'dark';
@@ -358,7 +358,6 @@ export function buildThemeVars(config) {
     '--wine': colors.accent,
     '--wine-deep': accentDeep,
     '--accent-ink': accentInk,
-    '--accent-soft-ink': isDark ? colors.accent : accentDeep,
     '--rose': colors.tint,
     '--rose-ink': tintInk,
     '--gold': colors.secondary,
@@ -424,8 +423,6 @@ export function buildThemeVars(config) {
     '--card-hover-transform': isBold ? 'translate(-1px, -1px)' : 'translateY(-1px)',
     '--hero-frame-border': isBold ? `3px solid ${colors.ink}` : `1px solid ${isGlow ? colors.secondary : mixHex(colors.secondary, colors.paper, 0.15)}`,
     '--hero-frame-shadow': isBold ? `8px 8px 0 ${colors.ink}` : isGlow ? `0 0 36px -12px color-mix(in oklab, ${colors.accent} 55%, transparent)` : 'none',
-    '--hero-stars-opacity': frameTokens.showStars ? '1' : '0',
-    '--badge-surface': isDark ? colors.surface : '#ffffff',
   };
 }
 
@@ -573,7 +570,7 @@ export function buildThemeShareUrl(customConfig, name = '', origin = location.or
   return `${origin}/#host?theme=${encodeURIComponent(encodeThemeShareCode(customConfig, name))}`;
 }
 
-export function extractShareCodeFromInput(rawInput) {
+function extractShareCodeFromInput(rawInput) {
   const trimmed = String(rawInput || '').trim();
   if (!trimmed) return '';
   if (trimmed.startsWith(SHARE_CODE_PREFIX)) return trimmed;
