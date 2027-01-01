@@ -162,7 +162,7 @@ function PhotoPreview({ photo, path }) {
   </div>;
 }
 
-export default function AlbumView({ event, back, onGetStarted, initialView }) {
+export default function AlbumView({ event, back, onGetStarted, initialView, onOpenTheme, activeThemeMeta }) {
   const path = 'events/' + event._id;
   const [published, setPublished] = useState(event.published);
   const [autoApprove, setAutoApprove] = useState(event.autoApprove !== false);
@@ -332,6 +332,17 @@ export default function AlbumView({ event, back, onGetStarted, initialView }) {
       <span className="album-state" data-state={published ? 'live' : undefined}>{published ? 'Published' : 'Draft'}</span>
       {autoApprove && <span className="status-pill" data-tone="success">Auto-approve</span>}
       {hasPin && <span className="status-pill" data-tone="wine">PIN protected</span>}
+      {activeThemeMeta && onOpenTheme && (
+        <button type="button" className="album-theme-pill" onClick={onOpenTheme}
+          aria-label={`Change album theme (current: ${activeThemeMeta.name})`}>
+          <span className="theme-trigger-dots" aria-hidden="true">
+            <i style={{ background: activeThemeMeta.colors.paper }}/>
+            <i style={{ background: activeThemeMeta.colors.accent }}/>
+            <i style={{ background: activeThemeMeta.colors.secondary }}/>
+          </span>
+          <span>{activeThemeMeta.name}</span>
+        </button>
+      )}
       {count === null ? <span className="skeleton skeleton-pill" aria-busy="true" aria-hidden="true"/>
         : <span>{`${count} ${count === 1 ? 'photo' : 'photos'}`}</span>}
     </div>

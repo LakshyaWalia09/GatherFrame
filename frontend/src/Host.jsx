@@ -5,7 +5,7 @@ import AuthForm from './AuthForm.jsx';
 import { AlbumCard } from './EventStats.jsx';
 import { Notice, SkeletonCardGrid, Spinner, dialogLightDismissProps, useAutoRefresh, useLightDismiss } from './ui.jsx';
 
-export default function Host({ onGetStarted }) {
+export default function Host({ onGetStarted, defaultTheme, onActiveAlbumChange, onOpenTheme, activeThemeMeta }) {
   const [auth, setAuth] = useState(null); // { needsSetup, allowRegistration, user }
   const [events, setEvents] = useState(null);
   const [album, setAlbum] = useState(null);
@@ -49,15 +49,27 @@ export default function Host({ onGetStarted }) {
     await json('auth/logout', { method: 'POST' }).catch(() => {});
     setAlbum(null);
     setEvents(null);
+    onActiveAlbumChange?.(null);
     setAuth(previous => ({ ...(previous || {}), needsSetup: false, user: null }));
   }
 
+  const handleAlbumThemeSaved = useCallback((eventId, savedTheme) => {
+    setEvents(previous => previous
+      ? previous.map(item => item._id === eventId ? { ...item, theme: savedTheme } : item)
+      : previous);
+    setAlbum(previous => previous && previous.event._id === eventId
+      ? { ...previous, event: { ...previous.event, theme: savedTheme } }
+      : previous);
+  }, []);
+
   function openAlbum(event, view) {
     setAlbum({ event, view });
+    onActiveAlbumChange?.(event, (savedTheme) => handleAlbumThemeSaved(event._id, savedTheme));
   }
 
   function returnToAlbums() {
     setAlbum(null);
+    onActiveAlbumChange?.(null);
     setNotice('');
     loadEvents().catch(error => setNotice(error.message));
   }
@@ -73,7 +85,7 @@ export default function Host({ onGetStarted }) {
     setCreationError('');
     setBusy(true);
     try {
-      const created = await json('events', body({ title }));
+      const created = await json('events', body({ title, ...(defaultTheme ? { theme: defaultTheme } : {}) }));
       setEvents(previous => [created, ...(previous || [])]);
       setTitle('');
       setQuery('');
@@ -88,7 +100,14 @@ export default function Host({ onGetStarted }) {
   }
 
   if (album) {
-    return <AlbumView event={album.event} initialView={album.view} onGetStarted={onGetStarted} back={returnToAlbums}/>;
+    return <AlbumView
+      event={album.event}
+      initialView={album.view}
+      onGetStarted={onGetStarted}
+      back={returnToAlbums}
+      onOpenTheme={onOpenTheme}
+      activeThemeMeta={activeThemeMeta}
+    />;
   }
 
   if (!auth) {

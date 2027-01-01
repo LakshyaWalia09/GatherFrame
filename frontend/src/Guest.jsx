@@ -122,7 +122,7 @@ function OtherPhotos({ invite }) {
   </details>;
 }
 
-export default function Guest({ invite, onGetStarted }) {
+export default function Guest({ invite, onGetStarted, onEventTheme }) {
   const [album,setAlbum] = useState(null);
   const [loadError,setLoadError] = useState('');
   const [attempt,setAttempt] = useState(0);
@@ -149,11 +149,14 @@ export default function Guest({ invite, onGetStarted }) {
   useEffect(() => {
     const controller = new AbortController();
     setLoadError('');
-    json('album',{invite,signal:controller.signal,headers:{'X-Event-Browser':eventBrowser(invite)}}).then(setAlbum).catch(error=>{
+    json('album',{invite,signal:controller.signal,headers:{'X-Event-Browser':eventBrowser(invite)}}).then(data=>{
+      setAlbum(data);
+      if (data?.theme) onEventTheme?.(data.theme);
+    }).catch(error=>{
       if (!controller.signal.aborted) setLoadError(error.message);
     });
-    return ()=>controller.abort();
-  },[invite,attempt]);
+    return () => controller.abort();
+  },[invite,attempt,onEventTheme]);
 
   useEffect(()=>{
     if (!resultVersion) return;

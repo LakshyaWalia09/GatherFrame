@@ -11,6 +11,7 @@ import { bucket, events, photos, pinSessions, statsCollections } from '../db.mjs
 import { eventStats } from '../event-stats.mjs';
 import { saveFile } from '../jobs.mjs';
 import { qrFilenameSlug, renderEventQrSvg } from '../qr.mjs';
+import { DEFAULT_EVENT_THEME, normalizeEventTheme, validateEventTheme } from '../theme.mjs';
 import {
   MB,
   albumLimit,
@@ -88,12 +89,14 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   if (!title || title.length > 70) throw invalid(400, 'Enter an event name of up to 70 characters.');
+  const theme = 'theme' in (req.body || {}) ? validateEventTheme(req.body.theme) : { ...DEFAULT_EVENT_THEME };
   const event = {
     title,
     owner: req.user._id,
     invite: randomBytes(18).toString('base64url'),
     published: false,
     autoApprove: true,
+    theme,
     expires: new Date(Date.now() + 30 * 86400_000),
   };
   await events.insertOne(event);
@@ -139,6 +142,9 @@ router.patch('/:event', requireEvent, async (req, res) => {
     if (typeof req.body.autoApprove !== 'boolean') throw invalid(400, 'Choose an auto-approve state.');
     updates.autoApprove = req.body.autoApprove;
   }
+  if ('theme' in (req.body || {})) {
+    updates.theme = validateEventTheme(req.body.theme);
+  }
   if ('pin' in (req.body || {})) {
     const raw = req.body.pin;
     if (raw === null || raw === '') {
@@ -164,6 +170,7 @@ router.patch('/:event', requireEvent, async (req, res) => {
     published: updated.published,
     hasPin: Boolean(updated.pinHash),
     autoApprove: updated.autoApprove !== false,
+    theme: normalizeEventTheme(updated.theme),
   });
 });
 

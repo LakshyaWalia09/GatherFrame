@@ -5,6 +5,7 @@ import { decryptBuffer, hashToken, parseCookies, randomToken } from './crypto.mj
 import { bucket, events, pinSessions, sessions, users } from './db.mjs';
 import { envInt } from './env.mjs';
 import { readFile } from './jobs.mjs';
+import { normalizeEventTheme } from './theme.mjs';
 
 export const MB = 1024 ** 2;
 export const albumLimit = 5000;
@@ -32,7 +33,12 @@ export function safeUser(user) {
 
 export function sanitizeEvent(event) {
   const { pinHash, ...rest } = event;
-  return { ...rest, hasPin: Boolean(pinHash), autoApprove: event.autoApprove !== false };
+  return {
+    ...rest,
+    hasPin: Boolean(pinHash),
+    autoApprove: event.autoApprove !== false,
+    theme: normalizeEventTheme(event.theme),
+  };
 }
 
 export function pinCookieName(invite) {

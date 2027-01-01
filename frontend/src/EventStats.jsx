@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { json } from './api.js';
+import { getActiveThemeMeta, hydrateEventTheme } from './themes.js';
 import { Notice, Spinner, useAutoRefresh, useLiveStatus } from './ui.jsx';
 
 const number = new Intl.NumberFormat();
@@ -56,12 +57,24 @@ function AlbumInfoSkeleton() {
 
 export function AlbumCard({ event, open }) {
   const { photos={},feedback={},downloads={},visitors=0 } = event.stats || {};
+  const themeHydrated = hydrateEventTheme(event.theme);
+  const themeMeta = getActiveThemeMeta(themeHydrated.themeId, themeHydrated.custom);
   return <article className="album-card event-card">
     <div className="event-card-head">
       <h2>{event.title}</h2>
-      <span className="album-state" data-state={event.published ? 'live' : undefined}>
-        {event.published ? 'Published' : 'Draft'}
-      </span>
+      <div className="event-card-badges">
+        <span className="status-pill album-card-theme" title={`Theme: ${themeMeta.name}`}>
+          <span className="theme-trigger-dots" aria-hidden="true">
+            <i style={{ background: themeMeta.colors.paper }}/>
+            <i style={{ background: themeMeta.colors.accent }}/>
+            <i style={{ background: themeMeta.colors.secondary }}/>
+          </span>
+          {themeMeta.badge}
+        </span>
+        <span className="album-state" data-state={event.published ? 'live' : undefined}>
+          {event.published ? 'Published' : 'Draft'}
+        </span>
+      </div>
     </div>
     <Numbers items={[
       ['Guest browsers',visitors],

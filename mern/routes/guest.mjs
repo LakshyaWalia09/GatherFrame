@@ -7,6 +7,7 @@ import { bucket, events, feedback, grants, photos, pinSessions, visitors } from 
 import { envInt } from '../env.mjs';
 import { scores } from '../face-review.mjs';
 import { infer, readFile } from '../jobs.mjs';
+import { normalizeEventTheme } from '../theme.mjs';
 import {
   PIN_TTL_MS,
   albumLimit,
@@ -90,7 +91,13 @@ router.get('/album', guestLimit, requireInvite, async (req, res) => {
   }
   const pinRequired = Boolean(req.event.pinHash);
   const unlocked = await hasPinUnlock(req, req.event);
-  res.json({ title: req.event.title, published: req.event.published, pinRequired, unlocked });
+  res.json({
+    title: req.event.title,
+    published: req.event.published,
+    pinRequired,
+    unlocked,
+    theme: normalizeEventTheme(req.event.theme),
+  });
 });
 
 router.post('/album/unlock', authLimit, requireInvite, async (req, res) => {

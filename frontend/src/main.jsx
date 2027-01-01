@@ -1,8 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Host from "./Host.jsx";
 import Guest from "./Guest.jsx";
 import Support from "./Support.jsx";
+import ThemeStudio from "./ThemeStudio.jsx";
+import { body, json } from "./api.js";
+import {
+  applyThemeToDocument,
+  getActiveThemeMeta,
+  hydrateEventTheme,
+  loadThemeState,
+  saveThemeState,
+  serializeEventTheme,
+} from "./themes.js";
 import { dialogLightDismissProps, useLightDismiss } from "./ui.jsx";
 
 function EventInvitation({ openCredits }) {
@@ -56,12 +66,139 @@ function App() {
   const [route, setRoute] = useState(location.hash);
   const isHost = route === "#host";
   const [support,setSupport] = useState(null);
+  const [defaultTheme, setDefaultTheme] = useState(() => loadThemeState());
+  const [hostAlbum, setHostAlbum] = useState(null); // { id, title, themeId, custom, onSaved }
+  const [guestTheme, setGuestTheme] = useState(null); // { themeId, custom }
+  const [saveStatus, setSaveStatus] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [themeOpen, setThemeOpen] = useState(false);
+  const saveTimer = useRef(null);
+  const saveSeq = useRef(0);
   const getStarted = () => setSupport("guide");
+
+  const renderedTheme = isHost && hostAlbum
+    ? { themeId: hostAlbum.themeId, custom: hostAlbum.custom }
+    : route.startsWith("#/") && guestTheme
+      ? guestTheme
+      : defaultTheme;
+  const activeTheme = getActiveThemeMeta(renderedTheme.themeId, renderedTheme.custom);
+
+  const isEventScopedTheme = Boolean((isHost && hostAlbum) || (route.startsWith("#/") && guestTheme));
   useEffect(() => {
-    function navigate() { setRoute(location.hash); }
+    applyThemeToDocument(renderedTheme.themeId, renderedTheme.custom, { cachePaint: !isEventScopedTheme });
+  }, [renderedTheme.themeId, renderedTheme.custom, isEventScopedTheme]);
+
+  useEffect(() => {
+    saveThemeState(defaultTheme);
+  }, [defaultTheme]);
+
+  useEffect(() => {
+    function navigate() {
+      setRoute(location.hash);
+      setThemeOpen(false);
+    }
     addEventListener("hashchange", navigate);
     return () => removeEventListener("hashchange", navigate);
   }, []);
+
+  useEffect(() => {
+    if (!isHost) {
+      setHostAlbum(null);
+      setSaveStatus("");
+      setSaveError("");
+    }
+    if (!route.startsWith("#/")) {
+      setGuestTheme(null);
+    }
+  }, [isHost, route]);
+
+  useEffect(() => {
+    function syncTheme(event) {
+      if (event.key === "gatherframe:theme") setDefaultTheme(loadThemeState());
+    }
+    addEventListener("storage", syncTheme);
+    return () => removeEventListener("storage", syncTheme);
+  }, []);
+
+  useEffect(() => () => clearTimeout(saveTimer.current), []);
+
+  function queueAlbumThemeSave(albumId, themeId, custom, onSaved, immediate = false) {
+    clearTimeout(saveTimer.current);
+    const seq = ++saveSeq.current;
+    setSaveStatus("saving");
+    setSaveError("");
+    const payload = serializeEventTheme(themeId, custom);
+    const run = async () => {
+      try {
+        const result = await json("events/" + albumId, body({ theme: payload }, "PATCH"));
+        if (seq !== saveSeq.current) return;
+        setSaveStatus("saved");
+        if (onSaved) onSaved(result.theme);
+      } catch (error) {
+        if (seq !== saveSeq.current) return;
+        setSaveStatus("");
+        setSaveError(error.message || "Could not save theme to album.");
+      }
+    };
+    if (immediate) {
+      run();
+    } else {
+      saveTimer.current = setTimeout(run, 250);
+    }
+  }
+
+  const defaultCustomRef = useRef(defaultTheme.custom);
+  defaultCustomRef.current = defaultTheme.custom;
+
+  const handleHostAlbumChange = useCallback((album, onSaved) => {
+    clearTimeout(saveTimer.current);
+    saveSeq.current++;
+    setSaveStatus("");
+    setSaveError("");
+    if (!album) {
+      setHostAlbum(null);
+      return;
+    }
+    const hydrated = hydrateEventTheme(album.theme, defaultCustomRef.current);
+    setHostAlbum({
+      id: album._id,
+      title: album.title,
+      themeId: hydrated.themeId,
+      custom: hydrated.custom,
+      onSaved,
+    });
+  }, []);
+
+  const handleGuestTheme = useCallback((rawTheme) => {
+    if (!rawTheme) {
+      setGuestTheme(null);
+      return;
+    }
+    setGuestTheme(hydrateEventTheme(rawTheme, defaultCustomRef.current));
+  }, []);
+
+  const openThemeStudio = useCallback(() => setThemeOpen(true), []);
+
+  function selectTheme(nextId) {
+    if (isHost && hostAlbum) {
+      const next = { ...hostAlbum, themeId: nextId };
+      setHostAlbum(next);
+      queueAlbumThemeSave(next.id, next.themeId, next.custom, next.onSaved, true);
+      return;
+    }
+    setDefaultTheme(prev => ({ ...prev, themeId: nextId }));
+  }
+
+  function updateCustomTheme(nextCustom) {
+    if (isHost && hostAlbum) {
+      const next = { ...hostAlbum, themeId: "custom", custom: nextCustom };
+      setHostAlbum(next);
+      queueAlbumThemeSave(next.id, "custom", nextCustom, next.onSaved);
+      return;
+    }
+    setDefaultTheme(prev => ({ ...prev, themeId: "custom", custom: nextCustom }));
+  }
+
   return <>
     <header>
       <a className="brand" href="#">
@@ -73,14 +210,37 @@ function App() {
         Gather<i>Frame</i>
       </a>
       <nav>
+        {isHost && (
+          <button
+            type="button"
+            className="outline theme-trigger"
+            aria-label={`Change event theme (current: ${activeTheme.name})`}
+            onClick={() => setThemeOpen(true)}
+          >
+            <span className="theme-trigger-dots" aria-hidden="true">
+              <i style={{ background: activeTheme.colors.paper }}/>
+              <i style={{ background: activeTheme.colors.accent }}/>
+              <i style={{ background: activeTheme.colors.secondary }}/>
+            </span>
+            <span className="theme-trigger-label">Theme</span>
+          </button>
+        )}
         <a href={isHost ? "#" : "#host"} className="outline">
           {isHost ? "Guest access" : "Host sign in"}
         </a>
       </nav>
     </header>
     <main key={route} className="screen-enter">
-      {isHost ? <Host onGetStarted={getStarted} /> : route.startsWith("#/")
-        ? <Guest key={route} invite={route.slice(2)} onGetStarted={getStarted} /> : <section id="hero">
+      {isHost ? (
+        <Host
+          onGetStarted={getStarted}
+          defaultTheme={serializeEventTheme(defaultTheme.themeId, defaultTheme.custom)}
+          onActiveAlbumChange={handleHostAlbumChange}
+          onOpenTheme={openThemeStudio}
+          activeThemeMeta={activeTheme}
+        />
+      ) : route.startsWith("#/")
+        ? <Guest key={route} invite={route.slice(2)} onGetStarted={getStarted} onEventTheme={handleGuestTheme} /> : <section id="hero">
         <div id="copy">
           <div className="label">Event photo finder</div>
           <h1>Find yourself<br/><i>in the moment.</i></h1>
@@ -109,6 +269,17 @@ function App() {
       </button>
     </footer>
     <Support mode={support} isHost={isHost} onClose={()=>setSupport(null)} onModeChange={setSupport} />
+    <ThemeStudio
+      open={themeOpen}
+      themeId={renderedTheme.themeId}
+      customConfig={renderedTheme.custom}
+      scopeLabel={isHost && hostAlbum ? hostAlbum.title : ""}
+      saveStatus={isHost && hostAlbum ? saveStatus : ""}
+      saveError={isHost && hostAlbum ? saveError : ""}
+      onSelectTheme={selectTheme}
+      onChangeCustom={updateCustomTheme}
+      onClose={() => setThemeOpen(false)}
+    />
 
   </>;
 }
